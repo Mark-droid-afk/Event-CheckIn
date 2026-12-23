@@ -1,20 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { db } from "@/lib/supabase";
+import { useSession } from "./useSession";
 export default function LoginGate({ children }: { children: React.ReactNode }) {
-  const [ok, setOk] = useState<boolean>();
-  const [email, setEmail] = useState(""), [password, setPassword] = useState(""), [error, setError] = useState("");
+  const session = useSession();
+  const id = session?.user.id;
+  const [officer, setOfficer] = useState<boolean>();
   useEffect(() => {
-    const { data } = db.auth.onAuthStateChange((_, s) => setOk(!!s));
-    return () => data.subscription.unsubscribe();
-  }, []);
-  if (ok) return <>{children}</>;
-  if (ok === undefined) return <p>Loading…</p>;
-  const signIn = async () => setError((await db.auth.signInWithPassword({ email, password })).error?.message ?? "");
-  return (<section className="tile">
-    <h2>Officer sign in</h2>
-    <input aria-label="Email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
-    <input aria-label="Password" placeholder="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} />
-    <button onClick={signIn}>Sign in</button><p role="alert">{error}</p>
-  </section>);
+    setOfficer(undefined);
+    if (id) db.from("officers").select().eq("user_id", id).then(r => setOfficer(!!r.data?.length));
+  }, [id]);
+  if (session === null) return <section className="tile narrow"><h2>Please sign in first</h2><Link className="btn" href="/login">Sign in</Link></section>;
+  if (officer === undefined) return <p>Loading…</p>;
+  if (!officer) return <section className="tile narrow"><h2>Waiting for approval</h2><p>An admin needs to approve your account.</p></section>;
+  return <>{children}</>;
 }

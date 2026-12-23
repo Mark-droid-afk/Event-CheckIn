@@ -3,11 +3,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { db, Attendee } from "@/lib/supabase";
+import { RULES } from "@/lib/validation";
 import LoginGate from "@/features/auth/LoginGate";
 import AddAttendees from "@/features/attendees/AddAttendees";
 import Scanner from "@/features/checkin/Scanner";
 import { checkIn } from "@/features/checkin/checkIn";
 import { exportCsv } from "@/features/reports/exportCsv";
+import Field from "@/features/ui/Field";
 function Dashboard() {
   const { id } = useParams<{ id: string }>();
   const [list, setList] = useState<Attendee[]>([]), [q, setQ] = useState("");
@@ -20,7 +22,7 @@ function Dashboard() {
     <AddAttendees eventId={id} onDone={load} />
     <section className="tile full">
       <h2>Attendees</h2>
-      <input aria-label="Search" placeholder="Search name or section" value={q} onChange={e => setQ(e.target.value)} />
+      <Field label="Search" value={q} onChange={setQ} rule={RULES.search} placeholder="Name or section" />
       <ul>{list.filter(a => `${a.name} ${a.section}`.toLowerCase().includes(q.toLowerCase())).map(a => <li key={a.id}>
         <span>{a.name} <small>{a.section}</small></span>
         <Link href={`/ticket/${a.token}`} target="_blank">Ticket</Link>
