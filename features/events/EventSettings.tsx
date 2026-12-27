@@ -41,11 +41,13 @@ export default function EventSettings({ event, onChanged }: Props) {
   };
 
   return (
-    <form className="ap-panel ap-form" onSubmit={save} noValidate>
+    <form className="ap-panel" onSubmit={save} noValidate>
       <h2>Event details</h2>
       <Field label="Event name" value={name} onChange={setName} rule={RULES.eventName} error={errs.name} />
-      <Field label="Date" type="date" value={date} onChange={setDate} error={errs.date} />
-      <Field label="Capacity" value={capacity} onChange={setCapacity} error={errs.capacity} hint="Leave empty for no limit." />
+      <div className="ap-pair">
+        <Field label="Date" type="date" value={date} onChange={setDate} error={errs.date} />
+        <Field label="Capacity" value={capacity} onChange={setCapacity} error={errs.capacity} hint="Empty means no limit." />
+      </div>
       <label className="ap-extra">Custom fields (one per line)
         <textarea rows={4} value={fields} onChange={e => setFields(e.target.value)} placeholder={"Year level: 1, 2, 3, 4\nShirt size: S, M, L"} />
       </label>

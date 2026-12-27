@@ -15,7 +15,7 @@ export default function DangerZone({ eventId, eventName, count, onChanged }: Pro
   };
 
   return (
-    <section className="ap-panel">
+    <section className="ap-panel ap-danger">
       <h2>Delete attendee data</h2>
       <p>Removes all {count} people and their check-ins from this event. This cannot be undone.</p>
       <label className="ap-extra">Type the event name to confirm

@@ -36,11 +36,11 @@ export default function ProfileForm() {
   };
 
   return (
-    <form onSubmit={save} noValidate className="ap-form">
+    <form onSubmit={save} noValidate className="ap-fields">
       <Field label="Full name" value={name} onChange={setName} rule={RULES.name} error={errs.name} placeholder="Juan Dela Cruz" autoComplete="name" />
       <Field label="Nickname (used in greetings)" value={nick} onChange={setNick} rule={RULES.name} error={errs.nick} hint="Up to 20 characters." placeholder="Juan" />
       <Field label="Organization" value={org} onChange={setOrg} rule={RULES.eventName} error={errs.org} placeholder="KATAGA" />
-      <div className="field">
+      <div className="field ap-wide">
         <label>Avatar color</label>
         <div className="ap-swatches">
           {Object.entries(AVATAR_COLORS).map(([key, hex]) => (
@@ -48,10 +48,6 @@ export default function ProfileForm() {
           ))}
         </div>
       </div>
-      <ul className="ap-list ap-readonly">
-        <li><span className="ap-muted">Email</span><b>{me.email}</b></li>
-        <li><span className="ap-muted">Role</span><span className={`ap-chip ${me.role}`}>{me.role}</span></li>
-      </ul>
       {errs.form && <p className="err" role="alert">{errs.form}</p>}
       {msg && <p className="ap-ok" role="status">{msg}</p>}
       <button className="btn dark" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>

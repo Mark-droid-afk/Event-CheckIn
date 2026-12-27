@@ -26,7 +26,7 @@ export default function PasswordForm() {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="ap-form">
+    <form onSubmit={submit} noValidate className="ap-fields">
       <Field label="New password" type="password" value={pw} onChange={setPw} error={errs.pw} hint="8+ characters with upper, lower and a number." autoComplete="new-password" />
       <Field label="Confirm password" type="password" value={pw2} onChange={setPw2} error={errs.pw2} autoComplete="new-password" />
       {errs.form && <p className="err" role="alert">{errs.form}</p>}

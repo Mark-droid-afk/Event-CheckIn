@@ -80,11 +80,13 @@ export default function EventWorkspace({ id }: { id: string }) {
       {tab === "attendees" && <AttendeeTable list={rows} eventId={id} sessionId={session.id} fields={event.custom_fields} onChanged={reload} />}
       {tab === "report" && <ReportView list={registered} />}
       {tab === "settings" && (
-        <>
+        <div className="ap-columns">
           <EventSettings event={event} onChanged={reload} />
-          <SessionManager eventId={id} sessions={sessions} onChanged={reload} />
-          <DangerZone eventId={id} eventName={event.name} count={rows.length} onChanged={reload} />
-        </>
+          <div>
+            <SessionManager eventId={id} sessions={sessions} onChanged={reload} />
+            <DangerZone eventId={id} eventName={event.name} count={rows.length} onChanged={reload} />
+          </div>
+        </div>
       )}
     </>
   );
