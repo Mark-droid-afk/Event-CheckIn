@@ -5,6 +5,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   { title: "Workspace", items: [
     { href: "/dashboard", label: "Overview", icon: "grid" },
     { href: "/dashboard/events", label: "Events", icon: "calendar" },
+    { href: "/dashboard/reports", label: "Reports", icon: "chart" },
   ] },
   { title: "Manage", items: [
     { href: "/dashboard/feedback", label: "Feedback", icon: "chat", badge: "feedback" },

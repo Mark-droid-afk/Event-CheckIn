@@ -15,6 +15,7 @@ import { useEventData } from "@/features/attendance/useEventData";
 import StatusChip from "./StatusChip";
 import EventSettings from "./EventSettings";
 import SessionManager from "./SessionManager";
+import DangerZone from "./DangerZone";
 import { eventStatus, formatLongDate } from "./status";
 
 const TABS = [["scan", "Scan", "scan"], ["attendees", "Attendees", "users"], ["report", "Report", "chart"], ["settings", "Settings", "sliders"]] as const;
@@ -38,6 +39,8 @@ export default function EventWorkspace({ id }: { id: string }) {
       <Link href="/dashboard/events" className="ap-back"><Icon name="chevron" size={16} /> All events</Link>
       <PageHead title={event.name} note={formatLongDate(event.date)}>
         <StatusChip status={eventStatus(event.date)} />
+        <Link href={`/dashboard/events/${id}/live`} className="btn btn-line sm">Live screen</Link>
+        <Link href={`/dashboard/events/${id}/print`} className="btn btn-line sm">Print QR / badges</Link>
         <button className="btn btn-line sm" onClick={() => exportCsv(rows, event.custom_fields, `${event.name} - ${session.name}`)} disabled={!rows.length}>
           <Icon name="csv" size={16} /> Export CSV
         </button>
@@ -70,16 +73,17 @@ export default function EventWorkspace({ id }: { id: string }) {
 
       {tab === "scan" && (event.archived ? <p className="ap-empty">This event is archived. Restore it in Settings to scan.</p> : (
         <div className="ap-split">
-          <Scanner eventId={id} sessionId={session.id} onDone={reload} />
-          <AddAttendees eventId={id} sessionId={session.id} fields={event.custom_fields} onDone={reload} />
+          <Scanner eventId={id} sessionId={session.id} people={rows} onDone={reload} />
+          <AddAttendees eventId={id} sessionId={session.id} fields={event.custom_fields} existing={rows} onDone={reload} />
         </div>
       ))}
-      {tab === "attendees" && <AttendeeTable list={rows} eventId={id} sessionId={session.id} onChanged={reload} />}
+      {tab === "attendees" && <AttendeeTable list={rows} eventId={id} sessionId={session.id} fields={event.custom_fields} onChanged={reload} />}
       {tab === "report" && <ReportView list={registered} />}
       {tab === "settings" && (
         <>
           <EventSettings event={event} onChanged={reload} />
           <SessionManager eventId={id} sessions={sessions} onChanged={reload} />
+          <DangerZone eventId={id} eventName={event.name} count={rows.length} onChanged={reload} />
         </>
       )}
     </>

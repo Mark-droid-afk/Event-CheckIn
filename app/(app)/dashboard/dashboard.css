@@ -228,3 +228,28 @@
 /* batch 1: custom fields */
 .ap-extra{display:block;margin-bottom:14px;font-weight:600;font-size:14px}
 .ap-extra input,.ap-extra select,.ap-extra textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;font:inherit;color:var(--ap-text);background:var(--ap-surface);border:2px solid var(--ap-line);border-radius:10px}
+/* batch 2: preview, live screen, printing, phone bar */
+.ap-preview{margin:8px 0;padding:10px 12px;border:2px dashed var(--ap-line);border-radius:12px}
+.ap-scroll{max-height:240px;overflow:auto}
+.ap-root input.ap-pick{display:inline-block;width:auto;margin:0 8px 0 0;vertical-align:middle}
+.ap-live{--ap-accent:#c8f169;position:fixed;inset:0;z-index:100;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px;color:#fff;background:#12102e;text-align:center}
+.ap-live h1{font:400 clamp(32px,5vw,72px) Anton,sans-serif;text-transform:uppercase}
+.ap-live-count{margin:0;font:400 clamp(110px,24vw,340px)/1 Anton,sans-serif;color:var(--ap-accent)}
+.ap-live-count span{font-size:.4em;color:#fff}
+.ap-live ul{margin:0;padding:0;list-style:none;font-size:clamp(18px,2.4vw,32px);line-height:1.6}
+.ap-print{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:16px}
+.ap-print.badges{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.ap-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px;color:#000;background:#fff;border:1px solid #000;border-radius:10px;text-align:center;break-inside:avoid}
+.ap-print.badges .ap-card b{font:400 28px Anton,sans-serif;text-transform:uppercase}
+.ap-bottom{display:none}
+@media(max-width:700px){
+  .ap-bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:var(--ap-surface);border-top:2px solid var(--ap-line)}
+  .ap-bottom a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;text-decoration:none;opacity:.6}
+  .ap-bottom a.on{opacity:1}
+  .ap-content{padding-bottom:96px}
+}
+@media print{
+  .ap-side,.ap-topbar,.ap-bottom,.ap-noprint,.ap-tabs,.ap-filters,.ap-back,.ap-head-actions,.ap-actions,.ap-scrim{display:none!important}
+  .ap-root{background:#fff}
+  .ap-content{padding:0}
+}

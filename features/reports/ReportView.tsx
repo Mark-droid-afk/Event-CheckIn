@@ -1,6 +1,7 @@
 import type { AttendeeRow } from "@/features/attendance/domain/attendance";
 import { BarChart } from "@/features/dashboard/charts";
 import Stat from "@/features/dashboard/Stat";
+import PostEventSummary from "./PostEventSummary";
 import { arrivalsByHalfHour, presentBySection, summarize } from "./stats";
 
 export default function ReportView({ list }: { list: AttendeeRow[] }) {
@@ -13,6 +14,7 @@ export default function ReportView({ list }: { list: AttendeeRow[] }) {
 
   return (
     <>
+      <PostEventSummary list={list} />
       <div className="ap-stats">
         <Stat value={present} label="Present" />
         <Stat value={absent} label="Not yet" accent="var(--cyan)" />

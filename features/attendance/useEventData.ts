@@ -1,9 +1,9 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Attendee } from "@/lib/supabase";
 import type { EventDetail, Session } from "@/features/events/domain/event";
 import { fetchEvent, fetchSessions } from "@/features/events/data/eventRepository";
-import { fetchAttendees, fetchCheckIns } from "./data/attendanceRepository";
+import { fetchAttendees, fetchCheckIns, watchAttendance } from "./data/attendanceRepository";
 import { toRows, type CheckIn } from "./domain/attendance";
 
 const REFRESH_MS = 5000;
@@ -43,6 +43,18 @@ export function useEventData(eventId: string) {
     const timer = setInterval(() => { if (!document.hidden) reload(); }, REFRESH_MS);
     return () => clearInterval(timer);
   }, [reload]);
+
+  // instant updates from other devices; the timer above is the backup
+  const latestReload = useRef(reload);
+  latestReload.current = reload;
+  useEffect(() => {
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const stop = watchAttendance(eventId, () => {
+      clearTimeout(wait); // a CSV import sends many changes at once
+      wait = setTimeout(() => latestReload.current(), 300);
+    });
+    return () => { clearTimeout(wait); stop(); };
+  }, [eventId]);
 
   // never show one session's check-ins under another session's name
   const rows = useMemo(

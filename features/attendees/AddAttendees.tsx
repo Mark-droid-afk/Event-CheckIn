@@ -5,15 +5,17 @@ import { RULES, check } from "@/lib/validation";
 import Field from "@/features/ui/Field";
 import type { CustomField } from "@/features/events/domain/event";
 import { addAttendees, scanTicket, type NewAttendee } from "@/features/attendance/data/attendanceRepository";
-import { toAttendee } from "./domain/importCsv";
+import { previewImport, type ImportPreview } from "./domain/importCsv";
+import ImportPreviewPanel from "./ImportPreviewPanel";
 
-type Props = { eventId: string; sessionId: string; fields: CustomField[]; onDone: () => void };
+type Props = { eventId: string; sessionId: string; fields: CustomField[]; existing: { name: string; section: string }[]; onDone: () => void };
 
-export default function AddAttendees({ eventId, sessionId, fields, onDone }: Props) {
+export default function AddAttendees({ eventId, sessionId, fields, existing, onDone }: Props) {
   const [name, setName] = useState("");
   const [extra, setExtra] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
 
   const save = async (people: NewAttendee[]) => {
     const r = await addAttendees(eventId, people);
@@ -41,17 +43,20 @@ export default function AddAttendees({ eventId, sessionId, fields, onDone }: Pro
       header: true,
       skipEmptyLines: true,
       transformHeader: h => h.trim().toLowerCase(),
-      complete: async ({ data }) => {
+      complete: ({ data }) => {
         if (data.length > 2000) return setMsg("Too many rows. The maximum is 2000.");
-        const good = data.map(row => toAttendee(row, fields)).filter((p): p is NewAttendee => p !== null);
-        const bad = data.length - good.length;
-        if (!good.length) return setMsg(`No valid rows. ${bad} skipped. A "name" column is required.`);
-        const added = await save(good);
-        if (!added) return;
-        const waiting = added.filter(a => a.status === "waitlisted").length;
-        setMsg(`Added ${added.length}. Waitlisted ${waiting}. Skipped ${bad}.`);
+        setMsg("");
+        setPreview(previewImport(data, fields, existing));
       },
     });
+  };
+
+  const confirmImport = async (people: NewAttendee[]) => {
+    setPreview(null);
+    const added = await save(people);
+    if (!added) return;
+    const waiting = added.filter(a => a.status === "waitlisted").length;
+    setMsg(`Added ${added.length}. Waitlisted ${waiting}.`);
   };
 
   const columns = ["name", "section", ...fields.map(f => f.label)].join(", ");
@@ -62,6 +67,7 @@ export default function AddAttendees({ eventId, sessionId, fields, onDone }: Pro
       <label>Import CSV ({columns})
         <input type="file" accept=".csv" onChange={e => { const f = e.target.files?.[0]; if (f) importCsv(f); e.target.value = ""; }} />
       </label>
+      {preview && <ImportPreviewPanel preview={preview} onConfirm={confirmImport} onCancel={() => setPreview(null)} />}
       <Field label="Walk-in name" value={name} onChange={setName} rule={RULES.name} error={err} placeholder="Juan Dela Cruz" />
       {fields.map(f => (
         <label className="ap-extra" key={f.label}>{f.label}

@@ -4,11 +4,13 @@ import { usePrefs } from "@/features/prefs/PrefsProvider";
 import { scanTicket } from "@/features/attendance/data/attendanceRepository";
 import { describeScan, type ScanMode, type Tone } from "@/features/attendance/domain/attendance";
 import { cue } from "./cue";
+import ManualEntry from "./ManualEntry";
+import { useScanShortcuts } from "./useScanShortcuts";
 
-type Props = { eventId: string; sessionId: string; onDone: () => void };
+type Props = { eventId: string; sessionId: string; people: { token: string }[]; onDone: () => void };
 const MODES: [ScanMode, string][] = [["in", "Time in"], ["out", "Time out"]];
 
-export default function Scanner({ eventId, sessionId, onDone }: Props) {
+export default function Scanner({ eventId, sessionId, people, onDone }: Props) {
   const { prefs } = usePrefs();
   const [on, setOn] = useState(false);
   const [mode, setMode] = useState<ScanMode>("in");
@@ -21,27 +23,35 @@ export default function Scanner({ eventId, sessionId, onDone }: Props) {
 
   useEffect(() => { last.current = ""; setResult(null); }, [mode, sessionId]);
 
+  const submit = async (code: string) => {
+    const now = latest.current;
+    const r = await scanTicket(eventId, now.sessionId, code, now.mode);
+    const message = describeScan(r.result, r.person);
+    setResult(message);
+    cue(message.tone, now.prefs);
+    now.onDone();
+  };
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+
+  useScanShortcuts({ setMode, toggleCamera: () => setOn(v => !v) });
+
   useEffect(() => {
     if (!on) return;
     let stop = () => {}, dead = false;
     import("html5-qrcode").then(({ Html5QrcodeScanner }) => {
       if (dead) return;
       const scanner = new Html5QrcodeScanner("reader", { fps: 8, qrbox: 220 }, false);
-      scanner.render(async code => {
+      scanner.render(code => {
         if (code === last.current) return;
         last.current = code;
         setTimeout(() => { if (last.current === code) last.current = ""; }, 3000);
-        const now = latest.current;
-        const r = await scanTicket(eventId, now.sessionId, code, now.mode);
-        const message = describeScan(r.result, r.person);
-        setResult(message);
-        cue(message.tone, now.prefs);
-        now.onDone();
+        submitRef.current(code);
       }, () => {});
       stop = () => { scanner.clear().catch(() => {}); };
     });
     return () => { dead = true; stop(); };
-  }, [on, eventId]);
+  }, [on]);
 
   return (
     <section className="tile wide">
@@ -51,6 +61,8 @@ export default function Scanner({ eventId, sessionId, onDone }: Props) {
       </div>
       <button onClick={() => setOn(!on)}>{on ? "Stop camera" : "Start camera"}</button>
       {on && <div id="reader" />}
+      <ManualEntry people={people} onCode={submit} />
+      <p className="ap-muted">Shortcuts: I = time in, O = time out, C = camera, M = type a code.</p>
       {result && <p role="status" className={`ap-result ${result.tone}`}>{result.text}</p>}
     </section>
   );

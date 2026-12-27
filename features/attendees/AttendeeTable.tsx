@@ -4,7 +4,12 @@ import Link from "next/link";
 import { RULES } from "@/lib/validation";
 import Field from "@/features/ui/Field";
 import Icon from "@/features/ui/Icon";
-import { promoteAttendee, scanTicket, undoCheckIn } from "@/features/attendance/data/attendanceRepository";
+import { promoteAttendee, removeAttendees, resetTicket, scanTicket, undoCheckIn } from "@/features/attendance/data/attendanceRepository";
+import { exportCsv } from "@/features/reports/exportCsv";
+import type { CustomField } from "@/features/events/domain/event";
+import HistoryPanel from "@/features/history/HistoryPanel";
+import BulkBar from "./BulkBar";
+import { shareTicket } from "./shareTicket";
 import { describeScan, type AttendeeRow, type ScanMode } from "@/features/attendance/domain/attendance";
 
 type Filter = "all" | "present" | "absent" | "late" | "left" | "waitlist";
@@ -26,13 +31,15 @@ function statusText(a: AttendeeRow) {
   return `In ${clock(a.checked_in_at)}${late}${out}`;
 }
 
-type Props = { list: AttendeeRow[]; eventId: string; sessionId: string; onChanged: () => void };
+type Props = { list: AttendeeRow[]; eventId: string; sessionId: string; fields: CustomField[]; onChanged: () => void };
 
-export default function AttendeeTable({ list, eventId, sessionId, onChanged }: Props) {
+export default function AttendeeTable({ list, eventId, sessionId, fields, onChanged }: Props) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState("");
 
   const rows = useMemo(() => {
     const needle = q.toLowerCase();
@@ -52,6 +59,29 @@ export default function AttendeeTable({ list, eventId, sessionId, onChanged }: P
   const undo = (a: AttendeeRow) => run(a.id, async () => ((await undoCheckIn(sessionId, a.id)) ? "Check-in removed." : "Could not undo."));
   const promote = (a: AttendeeRow) => run(a.id, () => promoteAttendee(a.id));
 
+  const chosen = list.filter(a => picked.has(a.id));
+  const pick = (id: string) => {
+    const next = new Set(picked);
+    if (!next.delete(id)) next.add(id);
+    setPicked(next);
+  };
+  const bulkCheckIn = () => run("bulk", async () => {
+    let done = 0;
+    for (const a of chosen) if ((await scanTicket(eventId, sessionId, a.token, "in")).result === "in") done++;
+    setPicked(new Set());
+    return `Checked in ${done} of ${chosen.length}.`;
+  });
+  const bulkRemove = () => run("bulk", async () => {
+    const ok = await removeAttendees(chosen.map(a => a.id));
+    setPicked(new Set());
+    return ok ? `Removed ${chosen.length}.` : "Could not remove everyone.";
+  });
+  const reset = (a: AttendeeRow) => {
+    if (!window.confirm(`Give ${a.name} a new ticket? The old QR code will stop working.`)) return;
+    run(a.id, async () => ((await resetTicket(a.id)) ? "New ticket created. Share the new link." : "Could not reset the ticket."));
+  };
+  const share = async (a: AttendeeRow) => setMsg(await shareTicket(a.name, a.token));
+
   return (
     <section className="ap-panel">
       <Field label="Search" value={q} onChange={setQ} rule={RULES.search} placeholder="Name or section" />
@@ -61,14 +91,24 @@ export default function AttendeeTable({ list, eventId, sessionId, onChanged }: P
         ))}
       </div>
       <p role="status">{msg}</p>
+      <BulkBar count={chosen.length} total={rows.length} busy={busy === "bulk"}
+        onSelectAll={() => setPicked(new Set(rows.map(a => a.id)))} onClear={() => setPicked(new Set())}
+        onCheckIn={bulkCheckIn} onRemove={bulkRemove} onExport={() => exportCsv(chosen, fields, "selected attendees")} />
       {!rows.length ? <p className="ap-empty">{list.length ? "Nobody matches." : "No attendees yet. Import a CSV on the Scan tab."}</p> : rows.map(a => (
-        <div className="ap-att" key={a.id}>
+        <div key={a.id}>
+        <div className="ap-att">
           <div>
+            <input type="checkbox" className="ap-pick" checked={picked.has(a.id)} onChange={() => pick(a.id)} aria-label={`Select ${a.name}`} />
             <b>{a.name}</b><br />
             <small>{[a.section || "No section", ...Object.entries(a.extra).map(([k, v]) => `${k}: ${v}`)].join(" · ")}</small>
           </div>
           <span className={`ap-chip ${a.checked_in_at ? "on" : a.status === "waitlisted" ? "pending" : ""}`}>{statusText(a)}</span>
-          <Link href={`/ticket/${a.token}`} target="_blank" className="ap-linkbtn">Ticket</Link>
+          <span className="ap-actions">
+            <Link href={`/ticket/${a.token}`} target="_blank" className="ap-linkbtn">Ticket</Link>
+            <button className="sm btn-line" onClick={() => share(a)}>Share</button>
+            <button className="sm btn-line" disabled={busy === a.id} onClick={() => reset(a)}>New code</button>
+            <button className="sm btn-line" onClick={() => setOpen(open === a.id ? "" : a.id)}>History</button>
+          </span>
           <div className="ap-actions">
             {a.status === "waitlisted" ? (
               <button className="sm" disabled={busy === a.id} onClick={() => promote(a)}>Give slot</button>
@@ -81,6 +121,8 @@ export default function AttendeeTable({ list, eventId, sessionId, onChanged }: P
               </>
             )}
           </div>
+        </div>
+        {open === a.id && <HistoryPanel name={a.name} section={a.section} />}
         </div>
       ))}
     </section>

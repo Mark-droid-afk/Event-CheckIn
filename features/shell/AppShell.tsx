@@ -4,12 +4,15 @@ import { usePathname } from "next/navigation";
 import { usePrefs } from "@/features/prefs/PrefsProvider";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
+import BottomBar from "./BottomBar";
+import { useIdleSignOut } from "./useIdleSignOut";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { prefs, effective } = usePrefs();
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  useIdleSignOut(!path.endsWith("/live")); // a projector screen must stay on
 
   useEffect(() => { setOpen(false); }, [path]);
   useEffect(() => { try { setCollapsed(localStorage.getItem("gp-side") === "1"); } catch {} }, []);
@@ -29,6 +32,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <Topbar onMenu={() => setOpen(true)} onCollapse={toggleCollapsed} />
         <div className="ap-content">{children}</div>
       </div>
+      <BottomBar />
     </div>
   );
 }

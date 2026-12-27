@@ -1,16 +1,21 @@
 import { db, type Attendee } from "@/lib/supabase";
+import { fetchAll } from "@/lib/fetchAll";
 import type { CheckIn, ScanMode, ScanResult } from "../domain/attendance";
 
-export async function fetchAttendees(eventId: string): Promise<Attendee[]> {
-  const { data, error } = await db.from("attendees").select().eq("event_id", eventId).order("name");
-  if (error) throw error;
-  return data as Attendee[];
-}
+export const fetchAttendees = (eventId: string) =>
+  fetchAll<Attendee>((from, to) => db.from("attendees").select().eq("event_id", eventId).order("name").order("id").range(from, to));
 
-export async function fetchCheckIns(sessionId: string): Promise<CheckIn[]> {
-  const { data, error } = await db.from("checkins").select("attendee_id,time_in,time_out").eq("session_id", sessionId);
-  if (error) throw error;
-  return data as CheckIn[];
+export const fetchCheckIns = (sessionId: string) =>
+  fetchAll<CheckIn>((from, to) =>
+    db.from("checkins").select("attendee_id,time_in,time_out").eq("session_id", sessionId).order("attendee_id").range(from, to));
+
+/** Calls `onChange` as soon as another device changes attendance. Returns a function that stops listening. */
+export function watchAttendance(eventId: string, onChange: () => void) {
+  const channel = db.channel(`event-${eventId}-${crypto.randomUUID()}`)
+    .on("postgres_changes", { event: "*", schema: "public", table: "attendees", filter: `event_id=eq.${eventId}` }, onChange)
+    .on("postgres_changes", { event: "*", schema: "public", table: "checkins" }, onChange)
+    .subscribe();
+  return () => { db.removeChannel(channel); };
 }
 
 export async function scanTicket(eventId: string, sessionId: string, code: string, mode: ScanMode) {
@@ -36,4 +41,23 @@ export async function promoteAttendee(attendeeId: string) {
   const { error } = await db.from("attendees").update({ status: "registered" }).eq("id", attendeeId);
   if (!error) return "";
   return error.message.includes("EVENT_FULL") ? "The event is still full." : "Could not move them off the waitlist.";
+}
+
+/** A lost ticket gets a new code, so the old QR stops working. */
+export async function resetTicket(attendeeId: string) {
+  const { error } = await db.from("attendees").update({ token: crypto.randomUUID() }).eq("id", attendeeId);
+  return !error;
+}
+
+export async function removeAttendees(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 100) {
+    const { error } = await db.from("attendees").delete().in("id", ids.slice(i, i + 100));
+    if (error) return false;
+  }
+  return true;
+}
+
+export async function removeAllAttendees(eventId: string) {
+  const { error } = await db.from("attendees").delete().eq("event_id", eventId);
+  return !error;
 }
