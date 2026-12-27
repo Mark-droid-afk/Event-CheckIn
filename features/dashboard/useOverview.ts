@@ -43,7 +43,7 @@ export function useOverview() {
       const since = new Date(Date.now() - 7 * DAY).toISOString();
       const [events, registered, checkedIn, recent, week, feedback, officers] = await Promise.all([
         db.from("events").select("id,name,date").order("date", { ascending: false }).limit(50),
-        db.from("attendees").select("id", { count: "exact", head: true }),
+        db.from("attendees").select("id", { count: "exact", head: true }).eq("status", "registered"),
         db.from("attendees").select("id", { count: "exact", head: true }).not("checked_in_at", "is", null),
         db.from("attendees").select("id,name,event_id,checked_in_at").not("checked_in_at", "is", null).order("checked_in_at", { ascending: false }).limit(6),
         db.from("attendees").select("checked_in_at").gte("checked_in_at", since).limit(5000),

@@ -1,12 +1,14 @@
-import type { Attendee } from "@/lib/supabase";
+import type { AttendeeRow } from "@/features/attendance/domain/attendance";
 import { BarChart } from "@/features/dashboard/charts";
 import Stat from "@/features/dashboard/Stat";
 import { arrivalsByHalfHour, presentBySection, summarize } from "./stats";
 
-export default function ReportView({ list }: { list: Attendee[] }) {
+export default function ReportView({ list }: { list: AttendeeRow[] }) {
   const { total, present, absent, walkIns } = summarize(list);
   const arrivals = arrivalsByHalfHour(list);
   const sections = presentBySection(list);
+  const late = list.filter(a => a.late).length;
+  const left = list.filter(a => a.time_out).length;
   const rate = total ? Math.round((present / total) * 100) : 0;
 
   return (
@@ -15,6 +17,8 @@ export default function ReportView({ list }: { list: Attendee[] }) {
         <Stat value={present} label="Present" />
         <Stat value={absent} label="Not yet" accent="var(--cyan)" />
         <Stat value={walkIns} label="Walk-ins" accent="#ffe08a" />
+        <Stat value={late} label="Late" accent="var(--coral)" />
+        <Stat value={left} label="Timed out" accent="var(--cyan)" />
         <Stat value={`${rate}%`} label="Attendance rate" accent="var(--coral)" />
       </div>
       <div className="ap-grid">

@@ -11,11 +11,12 @@ import StatusChip from "./StatusChip";
 import { dayParts, eventStatus, type EventStatus } from "./status";
 
 type Counts = Record<string, { total: number; present: number }>;
-type Filter = "all" | EventStatus;
-const FILTERS: [Filter, string][] = [["all", "All"], ["live", "Today"], ["upcoming", "Upcoming"], ["finished", "Finished"]];
+type Filter = "all" | EventStatus | "archived";
+type ListedEvent = EventRow & { archived: boolean };
+const FILTERS: [Filter, string][] = [["all", "All"], ["live", "Today"], ["upcoming", "Upcoming"], ["finished", "Finished"], ["archived", "Archived"]];
 
 export default function EventList() {
-  const [events, setEvents] = useState<EventRow[] | null>(null);
+  const [events, setEvents] = useState<ListedEvent[] | null>(null);
   const [counts, setCounts] = useState<Counts>({});
   const [filter, setFilter] = useState<Filter>("all");
   const [creating, setCreating] = useState(false);
@@ -25,8 +26,8 @@ export default function EventList() {
 
   const load = useCallback(async () => {
     const [ev, att] = await Promise.all([
-      db.from("events").select("id,name,date").order("date", { ascending: false }),
-      db.from("attendees").select("event_id,checked_in_at").limit(5000),
+      db.from("events").select("id,name,date,archived").order("date", { ascending: false }),
+      db.from("attendees").select("event_id,checked_in_at").eq("status", "registered").limit(5000),
     ]);
     if (ev.error) return setErrs(e => ({ ...e, form: "Could not load events." }));
     const next: Counts = {};
@@ -36,7 +37,7 @@ export default function EventList() {
       if (a.checked_in_at) c.present++;
     }
     setCounts(next);
-    setEvents((ev.data ?? []) as EventRow[]);
+    setEvents((ev.data ?? []) as ListedEvent[]);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -51,7 +52,8 @@ export default function EventList() {
     load();
   };
 
-  const shown = useMemo(() => (events ?? []).filter(e => filter === "all" || eventStatus(e.date) === filter), [events, filter]);
+  const shown = useMemo(() => (events ?? []).filter(e =>
+    filter === "archived" ? e.archived : !e.archived && (filter === "all" || eventStatus(e.date) === filter)), [events, filter]);
 
   return (
     <>

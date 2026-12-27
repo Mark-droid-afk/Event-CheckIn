@@ -225,3 +225,6 @@
   .ap-sum{gap:12px}
   .ap-big{font-size:42px}
 }
+/* batch 1: custom fields */
+.ap-extra{display:block;margin-bottom:14px;font-weight:600;font-size:14px}
+.ap-extra input,.ap-extra select,.ap-extra textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;font:inherit;color:var(--ap-text);background:var(--ap-surface);border:2px solid var(--ap-line);border-radius:10px}

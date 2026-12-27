@@ -1,7 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { db, type Attendee, type EventRow } from "@/lib/supabase";
 import Icon from "@/features/ui/Icon";
 import PageHead from "@/features/shell/PageHead";
 import { ListSkeleton } from "@/features/shell/Skeleton";
@@ -12,45 +11,55 @@ import ReportView from "@/features/reports/ReportView";
 import { exportCsv } from "@/features/reports/exportCsv";
 import { summarize } from "@/features/reports/stats";
 import { Ring } from "@/features/dashboard/charts";
+import { useEventData } from "@/features/attendance/useEventData";
 import StatusChip from "./StatusChip";
+import EventSettings from "./EventSettings";
+import SessionManager from "./SessionManager";
 import { eventStatus, formatLongDate } from "./status";
 
-const TABS = [["scan", "Scan", "scan"], ["attendees", "Attendees", "users"], ["report", "Report", "chart"]] as const;
+const TABS = [["scan", "Scan", "scan"], ["attendees", "Attendees", "users"], ["report", "Report", "chart"], ["settings", "Settings", "sliders"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export default function EventWorkspace({ id }: { id: string }) {
-  const [event, setEvent] = useState<EventRow | null | undefined>();
-  const [list, setList] = useState<Attendee[]>([]);
+  const { event, sessions, session, selectSession, rows, error, reload } = useEventData(id);
   const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && window.location.hash === "#attendees" ? "attendees" : "scan"));
 
-  const loadList = useCallback(async () => {
-    const r = await db.from("attendees").select().eq("event_id", id).order("name");
-    if (!r.error) setList((r.data ?? []) as Attendee[]);
-  }, [id]);
-
-  useEffect(() => {
-    db.from("events").select("id,name,date").eq("id", id).maybeSingle().then(r => setEvent((r.data as EventRow | null) ?? null));
-    loadList();
-    const timer = setInterval(() => { if (!document.hidden) loadList(); }, 5000);
-    return () => clearInterval(timer);
-  }, [id, loadList]);
-
-  if (event === undefined) return <ListSkeleton rows={2} />;
+  if (event === undefined) return error ? <p className="ap-empty">{error}</p> : <ListSkeleton rows={2} />;
   if (event === null) return <p className="ap-empty">That event was not found. <Link href="/dashboard/events">Back to events</Link></p>;
+  if (!session) return <p className="ap-empty">This event has no session. Run the database script again.</p>;
 
-  const { total, present } = summarize(list);
+  const registered = rows.filter(a => a.status === "registered");
+  const { total, present } = summarize(registered);
+  const waiting = rows.length - registered.length;
+  const full = event.capacity !== null && total >= event.capacity;
 
   return (
     <>
       <Link href="/dashboard/events" className="ap-back"><Icon name="chevron" size={16} /> All events</Link>
       <PageHead title={event.name} note={formatLongDate(event.date)}>
         <StatusChip status={eventStatus(event.date)} />
-        <button className="btn btn-line sm" onClick={() => exportCsv(list)} disabled={!list.length}><Icon name="csv" size={16} /> Export CSV</button>
+        <button className="btn btn-line sm" onClick={() => exportCsv(rows, event.custom_fields, `${event.name} - ${session.name}`)} disabled={!rows.length}>
+          <Icon name="csv" size={16} /> Export CSV
+        </button>
       </PageHead>
+
+      {error && <p className="err" role="alert">{error}</p>}
+      {sessions.length > 1 && (
+        <div className="ap-filters" aria-label="Session">
+          {sessions.map(s => <button key={s.id} className={`ap-tab ${s.id === session.id ? "on" : ""}`} onClick={() => selectSession(s.id)}>{s.name}</button>)}
+        </div>
+      )}
 
       <div className="ap-sum">
         <Ring value={present} total={total} size={110} />
-        <div><p className="ap-big">{present}<span className="ap-muted"> / {total}</span></p><p className="ap-muted">checked in</p></div>
+        <div>
+          <p className="ap-big">{present}<span className="ap-muted"> / {total}</span></p>
+          <p className="ap-muted">
+            checked in
+            {event.capacity !== null && ` · capacity ${event.capacity}${full ? " (FULL)" : ""}`}
+            {waiting > 0 && ` · ${waiting} waitlisted`}
+          </p>
+        </div>
       </div>
 
       <div className="ap-tabs" role="tablist">
@@ -59,14 +68,20 @@ export default function EventWorkspace({ id }: { id: string }) {
         ))}
       </div>
 
-      {tab === "scan" && (
+      {tab === "scan" && (event.archived ? <p className="ap-empty">This event is archived. Restore it in Settings to scan.</p> : (
         <div className="ap-split">
-          <Scanner eventId={id} onDone={loadList} />
-          <AddAttendees eventId={id} onDone={loadList} />
+          <Scanner eventId={id} sessionId={session.id} onDone={reload} />
+          <AddAttendees eventId={id} sessionId={session.id} fields={event.custom_fields} onDone={reload} />
         </div>
+      ))}
+      {tab === "attendees" && <AttendeeTable list={rows} eventId={id} sessionId={session.id} onChanged={reload} />}
+      {tab === "report" && <ReportView list={registered} />}
+      {tab === "settings" && (
+        <>
+          <EventSettings event={event} onChanged={reload} />
+          <SessionManager eventId={id} sessions={sessions} onChanged={reload} />
+        </>
       )}
-      {tab === "attendees" && <AttendeeTable list={list} eventId={id} onChanged={loadList} />}
-      {tab === "report" && <ReportView list={list} />}
     </>
   );
 }

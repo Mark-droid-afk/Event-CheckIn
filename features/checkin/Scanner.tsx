@@ -1,19 +1,25 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePrefs } from "@/features/prefs/PrefsProvider";
-import { checkIn } from "./checkIn";
-import { cue, type Kind } from "./cue";
+import { scanTicket } from "@/features/attendance/data/attendanceRepository";
+import { describeScan, type ScanMode, type Tone } from "@/features/attendance/domain/attendance";
+import { cue } from "./cue";
 
-type Result = { kind: Kind; text: string };
-const classify = (text: string): Kind => (text.startsWith("Admitted") ? "ok" : text.startsWith("Already") ? "warn" : "bad");
+type Props = { eventId: string; sessionId: string; onDone: () => void };
+const MODES: [ScanMode, string][] = [["in", "Time in"], ["out", "Time out"]];
 
-export default function Scanner({ eventId, onDone }: { eventId: string; onDone: () => void }) {
+export default function Scanner({ eventId, sessionId, onDone }: Props) {
   const { prefs } = usePrefs();
-  const prefsRef = useRef(prefs);
-  prefsRef.current = prefs;
   const [on, setOn] = useState(false);
-  const [result, setResult] = useState<Result | null>(null);
+  const [mode, setMode] = useState<ScanMode>("in");
+  const [result, setResult] = useState<{ tone: Tone; text: string } | null>(null);
   const last = useRef("");
+
+  // the camera callback is created once, so it reads the latest values from here
+  const latest = useRef({ prefs, mode, sessionId, onDone });
+  latest.current = { prefs, mode, sessionId, onDone };
+
+  useEffect(() => { last.current = ""; setResult(null); }, [mode, sessionId]);
 
   useEffect(() => {
     if (!on) return;
@@ -24,24 +30,28 @@ export default function Scanner({ eventId, onDone }: { eventId: string; onDone: 
       scanner.render(async code => {
         if (code === last.current) return;
         last.current = code;
-        setTimeout(() => { if (last.current === code) last.current = ""; }, 3000); // allows a second look after 3 seconds
-        const text = await checkIn(eventId, code);
-        const kind = classify(text);
-        setResult({ kind, text });
-        cue(kind, prefsRef.current);
-        onDone();
+        setTimeout(() => { if (last.current === code) last.current = ""; }, 3000);
+        const now = latest.current;
+        const r = await scanTicket(eventId, now.sessionId, code, now.mode);
+        const message = describeScan(r.result, r.person);
+        setResult(message);
+        cue(message.tone, now.prefs);
+        now.onDone();
       }, () => {});
       stop = () => { scanner.clear().catch(() => {}); };
     });
     return () => { dead = true; stop(); };
-  }, [on, eventId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on, eventId]);
 
   return (
     <section className="tile wide">
       <h2>Scan</h2>
+      <div className="ap-filters">
+        {MODES.map(([key, label]) => <button key={key} className={`ap-tab ${mode === key ? "on" : ""}`} onClick={() => setMode(key)}>{label}</button>)}
+      </div>
       <button onClick={() => setOn(!on)}>{on ? "Stop camera" : "Start camera"}</button>
       {on && <div id="reader" />}
-      {result && <p role="status" className={`ap-result ${result.kind}`}>{result.text}</p>}
+      {result && <p role="status" className={`ap-result ${result.tone}`}>{result.text}</p>}
     </section>
   );
 }
