@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 const CONTACT = { email: "", location: "", facebook: "", instagram: "" };
 
 const cols: [string, [string, string][]][] = [
-  ["Product", [["Features", "/#features"], ["Feedback", "/feedback"], ["Events", "/events"]]],
+  ["Product", [["Features", "/#features"], ["Feedback", "/feedback"], ["Dashboard", "/dashboard"]]],
   ["Account", [["Log in", "/login"], ["Create account", "/signup"], ["Forgot password", "/forgot-password"]]],
   ["Company", [["Home", "/"], ["About us", "/about"]]],
 ];

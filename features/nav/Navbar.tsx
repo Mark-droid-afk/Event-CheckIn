@@ -14,7 +14,6 @@ const LINKS = [
   ["/event-types", "Event types"],
   ["/faq", "FAQ"],
   ["/about", "About us"],
-  ["/feedback", "Feedback"],
 ];
 
 export default function Navbar() {
@@ -41,8 +40,7 @@ export default function Navbar() {
   }, [measure]);
 
   if (["/login", "/signup", "/forgot-password", "/reset-password"].includes(path)) return null;
-  const links = session ? [...LINKS, ["/events", "Events"], ["/feedback/manage", "Manage feedback"]] : LINKS;
-
+  const links = session ? LINKS.filter(([href]) => href !== "/feedback") : LINKS;
   const signOut = async () => {
     await db.auth.signOut();
     window.dispatchEvent(new CustomEvent("wipe-go", { detail: "/" }));
@@ -60,7 +58,7 @@ export default function Navbar() {
           ))}
         </div>
         <div className="nav-end">
-          <Search />
+          <Search signedIn={!!session} />
           {session
             ? <button className="btn" onClick={signOut}>Sign out</button>
             : <Link href="/login" className="btn">Sign in</Link>}

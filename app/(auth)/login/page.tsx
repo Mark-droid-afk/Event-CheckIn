@@ -19,7 +19,7 @@ export default function Login() {
     const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (error) return setErrs({ form: "Incorrect email or password." });
-    window.dispatchEvent(new CustomEvent("wipe-go", { detail: "/events" }));
+    window.dispatchEvent(new CustomEvent("wipe-go", { detail: "/dashboard" }));
   };
   return (
     <AuthShell side="left" title="Welcome back" subtitle="Sign in to manage your events">

@@ -15,7 +15,7 @@ const PAGES = [
   ["Create account", "/signup", "register signup"],
 ];
 
-export default function Search() {
+export default function Search({ signedIn = false }: { signedIn?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -23,7 +23,8 @@ export default function Search() {
   const input = useRef<HTMLInputElement>(null);
 
   const q = text.trim().toLowerCase();
-  const results = q ? PAGES.filter(([label, , words]) => `${label} ${words}`.toLowerCase().includes(q)) : [];
+  const pages = signedIn ? PAGES.filter(([, href]) => href !== "/login" && href !== "/signup") : PAGES;
+  const results = q ? pages.filter(([label, , words]) => `${label} ${words}`.toLowerCase().includes(q)) : [];
   const close = () => { setOpen(false); setText(""); };
 
   useEffect(() => {
