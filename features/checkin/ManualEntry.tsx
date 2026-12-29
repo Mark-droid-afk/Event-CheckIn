@@ -14,17 +14,30 @@ export default function ManualEntry({ people, onCode }: Props) {
     const typed = code.trim().toLowerCase();
     const problem = check(typed, RULES.code);
     if (problem) return setErr(problem);
-    const matches = people.filter(p => p.token.startsWith(typed));
+    const matches = people.filter((p) => p.token.startsWith(typed));
     if (matches.length !== 1) return setErr("No ticket with that code in this event.");
-    setErr(""); setCode("");
+    setErr("");
+    setCode("");
     onCode(matches[0].token);
   };
 
   return (
     <form className="ap-actions" onSubmit={submit}>
-      <input id="manual-code" value={code} maxLength={RULES.code.max} placeholder="Ticket code" aria-label="Ticket code" autoComplete="off" onChange={e => setCode(clean(e.target.value, RULES.code))} />
+      <input
+        id="manual-code"
+        value={code}
+        maxLength={RULES.code.max}
+        placeholder="Ticket code"
+        aria-label="Ticket code"
+        autoComplete="off"
+        onChange={(e) => setCode(clean(e.target.value, RULES.code))}
+      />
       <button className="sm">Enter</button>
-      {err && <small className="err" role="alert">{err}</small>}
+      {err && (
+        <small className="err" role="alert">
+          {err}
+        </small>
+      )}
     </form>
   );
 }

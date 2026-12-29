@@ -12,9 +12,16 @@ export function useQuery<T>(load: () => Promise<T>, tables: string[], key?: stri
   loader.current = load;
 
   const reload = useCallback(async () => {
-    try { setData(await loader.current()); setError(false); } catch { setError(true); }
+    try {
+      setData(await loader.current());
+      setError(false);
+    } catch {
+      setError(true);
+    }
   }, [setData]);
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    reload();
+  }, [reload]);
   useLive(tables, reload);
 
   return { data, error, reload };

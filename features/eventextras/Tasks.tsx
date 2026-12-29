@@ -15,8 +15,11 @@ const setDone = (id: string, done: boolean) => db.from("event_tasks").update({ d
 export default function Tasks({ eventId }: { eventId: string }) {
   const confirm = useConfirm();
   const { data, error, reload } = useQuery(async () => {
-    const [tasks, people] = await Promise.all([unwrap<Task[]>(db.from("event_tasks").select(COLS).eq("event_id", eventId).order("created_at")), fetchPeople()]);
-    return { tasks, staff: people.filter(p => p.role === "officer" || p.role === "admin"), people };
+    const [tasks, people] = await Promise.all([
+      unwrap<Task[]>(db.from("event_tasks").select(COLS).eq("event_id", eventId).order("created_at")),
+      fetchPeople(),
+    ]);
+    return { tasks, staff: people.filter((p) => p.role === "officer" || p.role === "admin"), people };
   }, ["event_tasks"]);
   const [title, setTitle] = useState("");
   const [assignee, setAssignee] = useState("");
@@ -27,7 +30,9 @@ export default function Tasks({ eventId }: { eventId: string }) {
     e.preventDefault();
     const problem = check(title, RULES.eventName);
     if (problem) return setMsg(problem);
-    const r = await db.from("event_tasks").insert({ event_id: eventId, title: title.trim(), assignee: assignee || null });
+    const r = await db
+      .from("event_tasks")
+      .insert({ event_id: eventId, title: title.trim(), assignee: assignee || null });
     setMsg(r.error ? "Could not add the task." : "");
     if (!r.error) setTitle("");
     reload();
@@ -42,21 +47,52 @@ export default function Tasks({ eventId }: { eventId: string }) {
     <section className="ap-panel">
       <h2>Officer tasks</h2>
       <form className="ap-toolbar" onSubmit={add} noValidate>
-        <input type="text" aria-label="Task" placeholder="Set up the sound system" maxLength={RULES.eventName.max} value={title} onChange={e => setTitle(clean(e.target.value, RULES.eventName))} />
-        <select aria-label="Who" value={assignee} onChange={e => setAssignee(e.target.value)}>
+        <input
+          type="text"
+          aria-label="Task"
+          placeholder="Set up the sound system"
+          maxLength={RULES.eventName.max}
+          value={title}
+          onChange={(e) => setTitle(clean(e.target.value, RULES.eventName))}
+        />
+        <select aria-label="Who" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
           <option value="">Anyone</option>
-          {data.staff.map(p => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+          {data.staff.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.full_name || p.email}
+            </option>
+          ))}
         </select>
         <button className="btn dark">Add task</button>
       </form>
-      {msg && <p className="err" role="alert">{msg}</p>}
-      {!data.tasks.length ? <p className="ap-empty">No tasks yet.</p> : (
+      {msg && (
+        <p className="err" role="alert">
+          {msg}
+        </p>
+      )}
+      {!data.tasks.length ? (
+        <p className="ap-empty">No tasks yet.</p>
+      ) : (
         <ul className="ap-list">
-          {data.tasks.map(t => (
+          {data.tasks.map((t) => (
             <li key={t.id}>
-              <div><label className="ap-check"><input type="checkbox" checked={t.done} onChange={async e => { await setDone(t.id, e.target.checked); reload(); }} /> {t.title}</label></div>
+              <div>
+                <label className="ap-check">
+                  <input
+                    type="checkbox"
+                    checked={t.done}
+                    onChange={async (e) => {
+                      await setDone(t.id, e.target.checked);
+                      reload();
+                    }}
+                  />{" "}
+                  {t.title}
+                </label>
+              </div>
               <small>{t.assignee ? personName(data.people, t.assignee) : "Anyone"}</small>
-              <button className="sm btn-line" onClick={() => remove(t)}>Delete</button>
+              <button className="sm btn-line" onClick={() => remove(t)}>
+                Delete
+              </button>
             </li>
           ))}
         </ul>
@@ -68,13 +104,31 @@ export default function Tasks({ eventId }: { eventId: string }) {
 /** The signed-in officer's open tasks, shown on the overview. */
 export function MyTasks() {
   const me = useCurrentProfile();
-  const { data, reload } = useQuery(() => unwrap<Task[]>(db.from("event_tasks").select(COLS).eq("assignee", me.id).eq("done", false).limit(10)), ["event_tasks"]);
+  const { data, reload } = useQuery(
+    () => unwrap<Task[]>(db.from("event_tasks").select(COLS).eq("assignee", me.id).eq("done", false).limit(10)),
+    ["event_tasks"],
+  );
   if (!data?.length) return null;
   return (
     <section className="ap-panel">
       <h2>My tasks</h2>
       <ul className="ap-list">
-        {data.map(t => <li key={t.id}><div><Link href={`/dashboard/events/${t.event_id}`}>{t.title}</Link></div><button className="sm btn-line" onClick={async () => { await setDone(t.id, true); reload(); }}>Done</button></li>)}
+        {data.map((t) => (
+          <li key={t.id}>
+            <div>
+              <Link href={`/dashboard/events/${t.event_id}`}>{t.title}</Link>
+            </div>
+            <button
+              className="sm btn-line"
+              onClick={async () => {
+                await setDone(t.id, true);
+                reload();
+              }}
+            >
+              Done
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   );

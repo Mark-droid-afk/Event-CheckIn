@@ -6,11 +6,21 @@ export type CheckIn = { attendee_id: string; time_in: string; time_out: string |
 export type AttendeeRow = Attendee & { time_out: string | null; late: boolean };
 
 export type ScanMode = "in" | "out";
-export type ScanResult = "in" | "out" | "already_in" | "already_out" | "not_in" | "waitlisted" | "unknown" | "error" | "not_registered" | "queued";
+export type ScanResult =
+  | "in"
+  | "out"
+  | "already_in"
+  | "already_out"
+  | "not_in"
+  | "waitlisted"
+  | "unknown"
+  | "error"
+  | "not_registered"
+  | "queued";
 export type Tone = "ok" | "warn" | "bad";
 
 /** Late means after the cutoff minute, in the device's local time. */
-export function isLate(timeIn: string, lateAfter: string | null) {
+function isLate(timeIn: string, lateAfter: string | null) {
   if (!lateAfter) return false;
   const d = new Date(timeIn);
   const [h, m] = lateAfter.split(":").map(Number);
@@ -18,8 +28,8 @@ export function isLate(timeIn: string, lateAfter: string | null) {
 }
 
 export function toRows(attendees: Attendee[], checkins: CheckIn[], lateAfter: string | null): AttendeeRow[] {
-  const byId = new Map(checkins.map(c => [c.attendee_id, c]));
-  return attendees.map(a => {
+  const byId = new Map(checkins.map((c) => [c.attendee_id, c]));
+  return attendees.map((a) => {
     const c = byId.get(a.id);
     return {
       ...a,

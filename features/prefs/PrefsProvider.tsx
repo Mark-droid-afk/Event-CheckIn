@@ -18,7 +18,11 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setPrefs = useCallback((patch: Partial<Prefs>) => {
-    setState(prev => { const next = { ...prev, ...patch }; savePrefs(next); return next; });
+    setState((prev) => {
+      const next = { ...prev, ...patch };
+      savePrefs(next);
+      return next;
+    });
   }, []);
 
   const effective = prefs.theme === "system" ? (systemDark ? "dark" : "light") : prefs.theme;

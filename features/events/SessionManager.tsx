@@ -22,17 +22,35 @@ export default function SessionManager({ eventId, sessions, onChanged }: Props) 
     e.preventDefault();
     const problem = check(name, RULES.eventName);
     if (problem) return setErr(problem);
-    if (!(await confirm({ title: "Add session?", message: `Add "${name.trim()}" to this event.`, action: "Add" }))) return;
+    if (!(await confirm({ title: "Add session?", message: `Add "${name.trim()}" to this event.`, action: "Add" })))
+      return;
     run(addSession(eventId, name.trim(), late || null));
-    setName(""); setLate("");
+    setName("");
+    setLate("");
   };
   const remove = async (s: Session) => {
-    if (await confirm({ title: "Remove session?", message: `"${s.name}" and its check-ins will be deleted.`, action: "Remove", danger: true })) run(removeSession(s.id));
+    if (
+      await confirm({
+        title: "Remove session?",
+        message: `"${s.name}" and its check-ins will be deleted.`,
+        action: "Remove",
+        danger: true,
+      })
+    )
+      run(removeSession(s.id));
   };
   const setCutoff = async (s: Session, value: string, input: HTMLInputElement) => {
     const current = s.late_after?.slice(0, 5) ?? "";
     if (value === current) return;
-    if (await confirm({ title: "Change late time?", message: value ? `Arrivals after ${value} count as late in "${s.name}".` : `Stop marking late arrivals in "${s.name}".`, action: "Change" })) {
+    if (
+      await confirm({
+        title: "Change late time?",
+        message: value
+          ? `Arrivals after ${value} count as late in "${s.name}".`
+          : `Stop marking late arrivals in "${s.name}".`,
+        action: "Change",
+      })
+    ) {
       run(updateSession(s.id, { late_after: value || null }));
     } else input.value = current;
   };
@@ -41,14 +59,23 @@ export default function SessionManager({ eventId, sessions, onChanged }: Props) 
     <section className="ap-panel">
       <h2>Sessions</h2>
       <p className="ap-muted">Each session keeps its own attendance.</p>
-      {sessions.map(s => (
+      {sessions.map((s) => (
         <div className="ap-session" key={s.id}>
           <b>{s.name}</b>
-          <label>Late after
-            <input type="time" key={s.late_after} defaultValue={s.late_after?.slice(0, 5) ?? ""}
-              onBlur={e => setCutoff(s, e.target.value, e.target)} />
+          <label>
+            Late after
+            <input
+              type="time"
+              key={s.late_after}
+              defaultValue={s.late_after?.slice(0, 5) ?? ""}
+              onBlur={(e) => setCutoff(s, e.target.value, e.target)}
+            />
           </label>
-          {sessions.length > 1 && <button className="sm btn-line" onClick={() => remove(s)}>Remove</button>}
+          {sessions.length > 1 && (
+            <button className="sm btn-line" onClick={() => remove(s)}>
+              Remove
+            </button>
+          )}
         </div>
       ))}
       <form className="ap-newsession" onSubmit={add} noValidate>
@@ -58,7 +85,11 @@ export default function SessionManager({ eventId, sessions, onChanged }: Props) 
         </div>
         <button className="btn dark">Add session</button>
       </form>
-      {err && <p className="err" role="alert">{err}</p>}
+      {err && (
+        <p className="err" role="alert">
+          {err}
+        </p>
+      )}
     </section>
   );
 }

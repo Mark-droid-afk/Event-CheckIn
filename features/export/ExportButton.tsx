@@ -35,14 +35,29 @@ export default function ExportButton({ report, label = "Export", disabled, class
 
   return (
     <>
-      <button type="button" className={className} disabled={disabled} onClick={() => setOpen(true)}><Icon name="csv" size={16} /> {label}</button>
+      <button type="button" className={className} disabled={disabled} onClick={() => setOpen(true)}>
+        <Icon name="csv" size={16} /> {label}
+      </button>
       {open && (
         <Modal title="Export" onClose={() => setOpen(false)}>
           <div className="ap-formats">
-            {FORMATS.map(([key, name, note]) => <button type="button" key={key} onClick={() => run(key)}><b>{name}</b><small>{note}</small></button>)}
+            {FORMATS.map(([key, name, note]) => (
+              <button type="button" key={key} onClick={() => run(key)}>
+                <b>{name}</b>
+                <small>{note}</small>
+              </button>
+            ))}
           </div>
-          {error && <p className="err" role="alert">{error}</p>}
-          <div className="ap-modal-actions"><button type="button" className="btn btn-line" onClick={() => setOpen(false)}>Close</button></div>
+          {error && (
+            <p className="err" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="ap-modal-actions">
+            <button type="button" className="btn btn-line" onClick={() => setOpen(false)}>
+              Close
+            </button>
+          </div>
         </Modal>
       )}
     </>

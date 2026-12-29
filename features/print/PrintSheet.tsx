@@ -18,7 +18,7 @@ export default function PrintSheet({ id }: { id: string }) {
     Promise.all([fetchEvent(id), fetchAttendees(id)])
       .then(([event, list]) => {
         setTitle(event?.name ?? "");
-        setPeople(list.filter(a => a.status === "registered"));
+        setPeople(list.filter((a) => a.status === "registered"));
       })
       .catch(() => setFailed(true));
   }, [id]);
@@ -29,13 +29,21 @@ export default function PrintSheet({ id }: { id: string }) {
   return (
     <>
       <div className="ap-actions ap-noprint">
-        <Link href={`/dashboard/events/${id}`} className="btn btn-line sm">Back</Link>
-        <button className={`ap-tab ${layout === "sheet" ? "on" : ""}`} onClick={() => setLayout("sheet")}>QR sheet</button>
-        <button className={`ap-tab ${layout === "badges" ? "on" : ""}`} onClick={() => setLayout("badges")}>Name badges</button>
-        <button className="btn dark sm" onClick={() => window.print()}>Print or save as PDF</button>
+        <Link href={`/dashboard/events/${id}`} className="btn btn-line sm">
+          Back
+        </Link>
+        <button className={`ap-tab ${layout === "sheet" ? "on" : ""}`} onClick={() => setLayout("sheet")}>
+          QR sheet
+        </button>
+        <button className={`ap-tab ${layout === "badges" ? "on" : ""}`} onClick={() => setLayout("badges")}>
+          Name badges
+        </button>
+        <button className="btn dark sm" onClick={() => window.print()}>
+          Print or save as PDF
+        </button>
       </div>
       <div className={`ap-print ${layout}`}>
-        {people.map(a => (
+        {people.map((a) => (
           <div className="ap-card" key={a.id}>
             <small>{title}</small>
             <b>{a.name}</b>

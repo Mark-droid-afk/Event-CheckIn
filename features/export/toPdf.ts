@@ -2,9 +2,9 @@ import type { Org } from "@/features/org/data";
 import { allMeta, orgLine } from "./shared";
 import type { Report } from "./types";
 
-const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function reportHtml(report: Report, org: Org, origin: string) {
+function reportHtml(report: Report, org: Org, origin: string) {
   const align = (i: number) => (report.columns[i].align === "right" ? ' class="r"' : "");
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(report.title)}</title><style>
 @page{size:A4 ${report.columns.length > 5 ? "landscape" : "portrait"};margin:14mm 14mm 18mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Arial}}
@@ -32,9 +32,11 @@ footer{margin-top:18px;break-inside:avoid}
 </style></head><body>
 <header><img src="${esc(origin)}/logo.png" alt=""><h1>${esc(org.name)}</h1><p>${esc(org.description)}</p><p>${esc(orgLine(org))}</p></header>
 <h2>${esc(report.title)}</h2><p class="sub">${esc(report.description)}</p>
-<dl>${allMeta(report).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+<dl>${allMeta(report)
+    .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`)
+    .join("")}</dl>
 <table><thead><tr>${report.columns.map((c, i) => `<th${align(i)}>${esc(c.label)}</th>`).join("")}</tr></thead>
-<tbody>${report.rows.map(r => `<tr>${report.columns.map((c, i) => `<td${align(i)}>${esc(r[c.key])}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${report.columns.length}">No records.</td></tr>`}</tbody></table>
+<tbody>${report.rows.map((r) => `<tr>${report.columns.map((c, i) => `<td${align(i)}>${esc(r[c.key])}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${report.columns.length}">No records.</td></tr>`}</tbody></table>
 <footer><p class="note">${esc(org.footer_note)}</p>
 <div class="sign"><div><b>${esc(org.prepared_by)}</b><span>Prepared by</span></div><div><b>${esc(org.noted_by)}</b><span>Noted by</span></div></div></footer>
 </body></html>`;

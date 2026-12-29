@@ -2,17 +2,25 @@ import { db } from "@/lib/supabase";
 import { unwrap } from "@/features/live/useQuery";
 import type { Venue, VenueBlock } from "../domain";
 
-export const fetchVenues = () => unwrap<Venue[]>(db.from("venues").select("id,name,location,capacity,image_url,active").order("name"));
-export const fetchBlocks = () => unwrap<VenueBlock[]>(db.from("venue_blocks").select("id,venue_id,date,reason").order("date"));
+export const fetchVenues = () =>
+  unwrap<Venue[]>(db.from("venues").select("id,name,location,capacity,image_url,active").order("name"));
+export const fetchBlocks = () =>
+  unwrap<VenueBlock[]>(db.from("venue_blocks").select("id,venue_id,date,reason").order("date"));
 
 export async function saveVenue(id: string | null, values: Omit<Venue, "id">) {
   const r = id ? await db.from("venues").update(values).eq("id", id) : await db.from("venues").insert(values);
   if (!r.error) return "";
   return r.error.code === "23505" ? "A place with that name already exists." : "Could not save the place.";
 }
-export async function removeVenue(id: string) { return !(await db.from("venues").delete().eq("id", id)).error; }
-export async function addBlock(venue_id: string | null, date: string, reason: string) { return !(await db.from("venue_blocks").insert({ venue_id, date, reason })).error; }
-export async function removeBlock(id: string) { return !(await db.from("venue_blocks").delete().eq("id", id)).error; }
+export async function removeVenue(id: string) {
+  return !(await db.from("venues").delete().eq("id", id)).error;
+}
+export async function addBlock(venue_id: string | null, date: string, reason: string) {
+  return !(await db.from("venue_blocks").insert({ venue_id, date, reason })).error;
+}
+export async function removeBlock(id: string) {
+  return !(await db.from("venue_blocks").delete().eq("id", id)).error;
+}
 
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 

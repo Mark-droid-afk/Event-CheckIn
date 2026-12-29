@@ -4,11 +4,19 @@ import type { CheckIn, ScanMode, ScanResult } from "../domain/attendance";
 import { isOffline, readQueue, writeQueue, type QueuedScan } from "@/features/checkin/offlineQueue";
 
 export const fetchAttendees = (eventId: string) =>
-  fetchAll<Attendee>((from, to) => db.from("attendees").select().eq("event_id", eventId).order("name").order("id").range(from, to));
+  fetchAll<Attendee>((from, to) =>
+    db.from("attendees").select().eq("event_id", eventId).order("name").order("id").range(from, to),
+  );
 
 export const fetchCheckIns = (sessionId: string) =>
   fetchAll<CheckIn>((from, to) =>
-    db.from("checkins").select("attendee_id,time_in,time_out").eq("session_id", sessionId).order("attendee_id").range(from, to));
+    db
+      .from("checkins")
+      .select("attendee_id,time_in,time_out")
+      .eq("session_id", sessionId)
+      .order("attendee_id")
+      .range(from, to),
+  );
 
 type ScanRow = { result: ScanResult; person: string | null };
 
@@ -54,7 +62,10 @@ export type NewAttendee = { name: string; section: string; extra: Record<string,
 
 /** The database puts people on the waitlist when the event is full. */
 export async function addAttendees(eventId: string, people: NewAttendee[]) {
-  const { data, error } = await db.from("attendees").insert(people.map(p => ({ ...p, event_id: eventId }))).select("token,status");
+  const { data, error } = await db
+    .from("attendees")
+    .insert(people.map((p) => ({ ...p, event_id: eventId })))
+    .select("token,status");
   return { added: (data ?? []) as Pick<Attendee, "token" | "status">[], error: error?.message };
 }
 
@@ -72,7 +83,10 @@ export async function resetTicket(attendeeId: string) {
 
 export async function removeAttendees(ids: string[]) {
   for (let i = 0; i < ids.length; i += 100) {
-    const { error } = await db.from("attendees").delete().in("id", ids.slice(i, i + 100));
+    const { error } = await db
+      .from("attendees")
+      .delete()
+      .in("id", ids.slice(i, i + 100));
     if (error) return false;
   }
   return true;

@@ -20,7 +20,12 @@ export default function NameBanner() {
     setErr(problem);
     if (problem) return;
     setBusy(true);
-    const { error } = await db.rpc("update_my_profile", { p_full_name: me.full_name, p_nickname: nick.trim(), p_organization: me.organization, p_avatar_color: me.avatar_color });
+    const { error } = await db.rpc("update_my_profile", {
+      p_full_name: me.full_name,
+      p_nickname: nick.trim(),
+      p_organization: me.organization,
+      p_avatar_color: me.avatar_color,
+    });
     setBusy(false);
     if (error) return setErr("Could not save. Make sure the latest database script was run.");
     reload();
@@ -28,9 +33,19 @@ export default function NameBanner() {
 
   return (
     <form className="ap-panel ap-welcome" onSubmit={save} noValidate>
-      <div><h2>Welcome to GatePass</h2><p className="ap-muted">Tell us what to call you. You can change it any time in Settings.</p></div>
+      <div>
+        <h2>Welcome to GatePass</h2>
+        <p className="ap-muted">Tell us what to call you. You can change it any time in Settings.</p>
+      </div>
       <Field label="Your nickname" value={nick} onChange={setNick} rule={RULES.name} error={err} placeholder="Mark" />
-      <div className="ap-actions"><button className="btn dark" disabled={busy}>{busy ? "Saving…" : "Save name"}</button><Link href="/dashboard/settings" className="ap-linkbtn">Full profile</Link></div>
+      <div className="ap-actions">
+        <button className="btn dark" disabled={busy}>
+          {busy ? "Saving…" : "Save name"}
+        </button>
+        <Link href="/dashboard/settings" className="ap-linkbtn">
+          Full profile
+        </Link>
+      </div>
     </form>
   );
 }

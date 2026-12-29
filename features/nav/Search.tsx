@@ -25,12 +25,17 @@ export default function Search({ signedIn = false }: { signedIn?: boolean }) {
   const q = text.trim().toLowerCase();
   const pages = signedIn ? PAGES.filter(([, href]) => href !== "/login" && href !== "/signup") : PAGES;
   const results = q ? pages.filter(([label, , words]) => `${label} ${words}`.toLowerCase().includes(q)) : [];
-  const close = () => { setOpen(false); setText(""); };
+  const close = () => {
+    setOpen(false);
+    setText("");
+  };
 
   useEffect(() => {
     if (!open) return;
     input.current?.focus();
-    const outside = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) close(); };
+    const outside = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) close();
+    };
     document.addEventListener("mousedown", outside);
     return () => document.removeEventListener("mousedown", outside);
   }, [open]);
@@ -47,18 +52,54 @@ export default function Search({ signedIn = false }: { signedIn?: boolean }) {
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Escape") close();
-          if (e.key === "Enter" && results[0]) { router.push(results[0][1]); close(); }
+          if (e.key === "Enter" && results[0]) {
+            router.push(results[0][1]);
+            close();
+          }
         }}
       />
-      <button type="button" className="search-btn" aria-label={open ? "Close search" : "Open search"} aria-expanded={open}
-        onClick={(e) => { e.stopPropagation(); if (open) close(); else setOpen(true); }}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-          {open ? <path d="M6 6l12 12M18 6L6 18" /> : <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>}
+      <button
+        type="button"
+        className="search-btn"
+        aria-label={open ? "Close search" : "Open search"}
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (open) close();
+          else setOpen(true);
+        }}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          {open ? (
+            <path d="M6 6l12 12M18 6L6 18" />
+          ) : (
+            <>
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-4-4" />
+            </>
+          )}
         </svg>
       </button>
       {open && q && (
         <div className="search-results">
-          {results.length ? results.map(([label, href]) => <Link key={href} href={href} onClick={close}>{label}</Link>) : <p>No matches. Try “ticket” or “FAQ”.</p>}
+          {results.length ? (
+            results.map(([label, href]) => (
+              <Link key={href} href={href} onClick={close}>
+                {label}
+              </Link>
+            ))
+          ) : (
+            <p>No matches. Try “ticket” or “FAQ”.</p>
+          )}
         </div>
       )}
     </div>

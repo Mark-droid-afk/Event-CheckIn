@@ -29,9 +29,21 @@ export default function ProfileForm() {
     };
     setErrs(next);
     if (next.name || next.nick || next.org) return;
-    if (!(await confirm({ title: "Save profile?", message: "Update your name, organization and avatar.", action: "Save" }))) return;
+    if (
+      !(await confirm({
+        title: "Save profile?",
+        message: "Update your name, organization and avatar.",
+        action: "Save",
+      }))
+    )
+      return;
     setBusy(true);
-    const { error } = await db.rpc(me.role === "member" ? "gp_update_profile" : "update_my_profile", { p_full_name: name.trim(), p_nickname: nick.trim(), p_organization: org.trim(), p_avatar_color: color });
+    const { error } = await db.rpc(me.role === "member" ? "gp_update_profile" : "update_my_profile", {
+      p_full_name: name.trim(),
+      p_nickname: nick.trim(),
+      p_organization: org.trim(),
+      p_avatar_color: color,
+    });
     setBusy(false);
     if (error) return setErrs({ form: "Could not save. Make sure the latest database script was run." });
     reload();
@@ -40,20 +52,61 @@ export default function ProfileForm() {
 
   return (
     <form onSubmit={save} noValidate className="ap-fields">
-      <Field label="Full name" value={name} onChange={setName} rule={RULES.name} error={errs.name} placeholder="Juan Dela Cruz" autoComplete="name" />
-      <Field label="Nickname (used in greetings)" value={nick} onChange={setNick} rule={RULES.name} error={errs.nick} hint="Up to 20 characters." placeholder="Juan" />
-      <Field label="Organization" value={org} onChange={setOrg} rule={RULES.eventName} error={errs.org} placeholder="KATAGA" />
+      <Field
+        label="Full name"
+        value={name}
+        onChange={setName}
+        rule={RULES.name}
+        error={errs.name}
+        placeholder="Juan Dela Cruz"
+        autoComplete="name"
+      />
+      <Field
+        label="Nickname (used in greetings)"
+        value={nick}
+        onChange={setNick}
+        rule={RULES.name}
+        error={errs.nick}
+        hint="Up to 20 characters."
+        placeholder="Juan"
+      />
+      <Field
+        label="Organization"
+        value={org}
+        onChange={setOrg}
+        rule={RULES.eventName}
+        error={errs.org}
+        placeholder="KATAGA"
+      />
       <div className="field ap-wide">
         <label>Avatar color</label>
         <div className="ap-swatches">
           {Object.entries(AVATAR_COLORS).map(([key, hex]) => (
-            <button type="button" key={key} className={`ap-dot ${color === key ? "on" : ""}`} style={{ background: hex }} aria-label={key} aria-pressed={color === key} onClick={() => setColor(key)} />
+            <button
+              type="button"
+              key={key}
+              className={`ap-dot ${color === key ? "on" : ""}`}
+              style={{ background: hex }}
+              aria-label={key}
+              aria-pressed={color === key}
+              onClick={() => setColor(key)}
+            />
           ))}
         </div>
       </div>
-      {errs.form && <p className="err" role="alert">{errs.form}</p>}
-      {msg && <p className="ap-ok" role="status">{msg}</p>}
-      <button className="btn dark" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
+      {errs.form && (
+        <p className="err" role="alert">
+          {errs.form}
+        </p>
+      )}
+      {msg && (
+        <p className="ap-ok" role="status">
+          {msg}
+        </p>
+      )}
+      <button className="btn dark" disabled={busy}>
+        {busy ? "Saving…" : "Save profile"}
+      </button>
     </form>
   );
 }

@@ -17,18 +17,31 @@ export default function AppShell({ children, area = "staff" }: { children: React
   const [collapsed, setCollapsed] = useState(false);
   const idle = useIdleSignOut(!path.endsWith("/live")); // a projector screen must stay on
 
-  useEffect(() => { setOpen(false); }, [path]);
-  useEffect(() => { try { setCollapsed(localStorage.getItem("gp-side") === "1"); } catch {} }, []);
+  useEffect(() => {
+    setOpen(false);
+  }, [path]);
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem("gp-side") === "1");
+    } catch {}
+  }, []);
   const toggleCollapsed = () => {
     const next = !collapsed;
     setCollapsed(next);
-    try { localStorage.setItem("gp-side", next ? "1" : "0"); } catch {}
+    try {
+      localStorage.setItem("gp-side", next ? "1" : "0");
+    } catch {}
   };
 
   const colors = { "--ap-accent": prefs.accent, "--ap-hot": prefs.hot, "--ap-cool": prefs.cool } as React.CSSProperties;
 
   return (
-    <div className={`ap-root ${prefs.density}`} data-theme={effective} data-motion={prefs.motion ? "on" : "off"} style={colors}>
+    <div
+      className={`ap-root ${prefs.density}`}
+      data-theme={effective}
+      data-motion={prefs.motion ? "on" : "off"}
+      style={colors}
+    >
       <ConfirmProvider>
         <Sidebar area={area} collapsed={collapsed} open={open} onClose={() => setOpen(false)} />
         {open && <button className="ap-scrim" aria-label="Close menu" onClick={() => setOpen(false)} />}
@@ -40,7 +53,11 @@ export default function AppShell({ children, area = "staff" }: { children: React
         {idle.left !== null && (
           <Modal title="Are you still there?" onClose={idle.stay}>
             <p>For your safety you will be signed out in {idle.left} seconds.</p>
-            <div className="ap-modal-actions"><button type="button" className="btn dark" onClick={idle.stay}>Stay signed in</button></div>
+            <div className="ap-modal-actions">
+              <button type="button" className="btn dark" onClick={idle.stay}>
+                Stay signed in
+              </button>
+            </div>
           </Modal>
         )}
       </ConfirmProvider>

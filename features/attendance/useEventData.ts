@@ -16,10 +16,13 @@ export function useEventData(eventId: string) {
   const [sessions, setSessions] = useCached<Session[]>(`event:${eventId}:sessions`, []);
   const [picked, setPicked] = useState("");
   const [attendees, setAttendees] = useCached<Attendee[]>(`event:${eventId}:attendees`, []);
-  const [loaded, setLoaded] = useCached<{ sessionId: string; checkins: CheckIn[] }>(`event:${eventId}:loaded`, { sessionId: "", checkins: [] });
+  const [loaded, setLoaded] = useCached<{ sessionId: string; checkins: CheckIn[] }>(`event:${eventId}:loaded`, {
+    sessionId: "",
+    checkins: [],
+  });
   const [error, setError] = useState("");
 
-  const session = sessions.find(s => s.id === picked) ?? sessions[0];
+  const session = sessions.find((s) => s.id === picked) ?? sessions[0];
   const sessionId = session?.id ?? "";
 
   const reload = useCallback(async () => {
@@ -40,7 +43,9 @@ export function useEventData(eventId: string) {
     }
   }, [eventId, sessionId]);
 
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    reload();
+  }, [reload]);
   useLive(["events", "event_sessions", "attendees", "checkins"], reload, REFRESH_MS);
 
   // never show one session's check-ins under another session's name

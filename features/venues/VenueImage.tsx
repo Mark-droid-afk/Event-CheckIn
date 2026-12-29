@@ -6,5 +6,13 @@ export default function VenueImage({ src, name }: { src?: string | null; name: s
   const [broken, setBroken] = useState("");
   const show = src && src !== broken ? src : "";
   // a plain img: the pictures live in Supabase storage, so next/image would need extra setup
-  return <img className={`ap-venue-img ${show ? "" : "logo"}`} src={show || "/logo.png"} alt={show ? name : ""} loading="lazy" onError={() => setBroken(src ?? "")} />;
+  return (
+    <img
+      className={`ap-venue-img ${show ? "" : "logo"}`}
+      src={show || "/logo.png"}
+      alt={show ? name : ""}
+      loading="lazy"
+      onError={() => setBroken(src ?? "")}
+    />
+  );
 }

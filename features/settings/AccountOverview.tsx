@@ -1,6 +1,6 @@
 "use client";
 import { useCached } from "@/features/live/cache";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { db } from "@/lib/supabase";
 import Stat from "@/features/dashboard/Stat";
 import { useLive } from "@/features/live/useLive";
@@ -18,7 +18,9 @@ export default function AccountOverview() {
     ]);
     setCounts({ events: events.count ?? 0, people: people.count ?? 0, present: present.count ?? 0 });
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
   useLive(["events", "attendees"], load);
 
   return (
@@ -26,7 +28,11 @@ export default function AccountOverview() {
       <Stat value={counts.events} label="Events" accent="var(--cyan)" />
       <Stat value={counts.people} label="People" />
       <Stat value={counts.present} label="Check-ins" accent="var(--coral)" />
-      <Stat value={`${counts.people ? Math.round((counts.present / counts.people) * 100) : 0}%`} label="Attendance" accent="#ffe08a" />
+      <Stat
+        value={`${counts.people ? Math.round((counts.present / counts.people) * 100) : 0}%`}
+        label="Attendance"
+        accent="#ffe08a"
+      />
     </div>
   );
 }

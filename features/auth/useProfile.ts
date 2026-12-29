@@ -5,9 +5,15 @@ import { useSession } from "./useSession";
 
 export type Role = "pending" | "member" | "officer" | "admin";
 export type Profile = {
-  id: string; email: string; full_name: string; nickname: string; organization: string; avatar_color: string; role: Role;
+  id: string;
+  email: string;
+  full_name: string;
+  nickname: string;
+  organization: string;
+  avatar_color: string;
+  role: Role;
 };
-export type ProfileState = { status: "loading" | "out" } | { status: "ready"; profile: Profile; reload: () => void };
+type ProfileState = { status: "loading" | "out" } | { status: "ready"; profile: Profile; reload: () => void };
 
 const FULL = "id,email,full_name,nickname,organization,avatar_color,role";
 const BASE = "id,email,full_name,role";
@@ -19,9 +25,11 @@ export function useProfile(): ProfileState {
   const email = session?.user.email ?? "";
   const [profile, setProfile] = useState<Profile>();
   const [tick, setTick] = useState(0);
-  const reload = useCallback(() => setTick(t => t + 1), []);
+  const reload = useCallback(() => setTick((t) => t + 1), []);
 
-  useEffect(() => { setProfile(undefined); }, [uid]);
+  useEffect(() => {
+    setProfile(undefined);
+  }, [uid]);
 
   useEffect(() => {
     if (!uid) return;
@@ -32,9 +40,13 @@ export function useProfile(): ProfileState {
       if (r.error) r = await db.from("profiles").select(BASE).eq("id", uid).maybeSingle();
       if (stale) return;
       const row = r.data as Partial<Profile> | null;
-      setProfile(row ? ({ ...EXTRAS, ...row } as Profile) : { id: uid, email, full_name: "", ...EXTRAS, role: "pending" });
+      setProfile(
+        row ? ({ ...EXTRAS, ...row } as Profile) : { id: uid, email, full_name: "", ...EXTRAS, role: "pending" },
+      );
     })();
-    return () => { stale = true; };
+    return () => {
+      stale = true;
+    };
   }, [uid, email, tick]);
 
   if (session === undefined) return { status: "loading" };

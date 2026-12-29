@@ -3,9 +3,25 @@ import type { OverviewEvent, OverviewPerson } from "./domain";
 
 export type Range = "all" | "7" | "30" | "month" | "year" | "custom";
 export type Show = "all" | "attendance" | "events" | "activity";
-export type Filters = { range: Range; from: string; to: string; category: string; event: string; section: string; show: Show };
+export type Filters = {
+  range: Range;
+  from: string;
+  to: string;
+  category: string;
+  event: string;
+  section: string;
+  show: Show;
+};
 
-export const NO_FILTERS: Filters = { range: "all", from: "", to: "", category: "", event: "", section: "", show: "all" };
+export const NO_FILTERS: Filters = {
+  range: "all",
+  from: "",
+  to: "",
+  category: "",
+  event: "",
+  section: "",
+  show: "all",
+};
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA");
 
@@ -21,8 +37,16 @@ export function bounds(f: Filters, today = todayISO()): [string, string] {
 
 export function applyFilters(events: OverviewEvent[], people: OverviewPerson[], f: Filters) {
   const [from, to] = bounds(f);
-  const chosen = events.filter(e =>
-    (!from || e.date >= from) && (!to || e.date <= to) && (!f.category || e.category === f.category) && (!f.event || e.id === f.event));
-  const ids = new Set(chosen.map(e => e.id));
-  return { events: chosen, people: people.filter(p => ids.has(p.event_id) && (!f.section || p.section === f.section)) };
+  const chosen = events.filter(
+    (e) =>
+      (!from || e.date >= from) &&
+      (!to || e.date <= to) &&
+      (!f.category || e.category === f.category) &&
+      (!f.event || e.id === f.event),
+  );
+  const ids = new Set(chosen.map((e) => e.id));
+  return {
+    events: chosen,
+    people: people.filter((p) => ids.has(p.event_id) && (!f.section || p.section === f.section)),
+  };
 }

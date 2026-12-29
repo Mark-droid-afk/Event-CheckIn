@@ -16,7 +16,10 @@ export function useScanShortcuts(actions: Actions) {
       if (key === "i") latest.current.setMode("in");
       else if (key === "o") latest.current.setMode("out");
       else if (key === "c") latest.current.toggleCamera();
-      else if (key === "m") { e.preventDefault(); document.getElementById("manual-code")?.focus(); }
+      else if (key === "m") {
+        e.preventDefault();
+        document.getElementById("manual-code")?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

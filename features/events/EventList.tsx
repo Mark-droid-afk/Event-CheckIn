@@ -17,8 +17,21 @@ import { dayParts, eventStatus, type EventStatus } from "./status";
 
 type Counts = Record<string, { total: number; present: number }>;
 type Filter = "all" | EventStatus | "archived";
-type ListedEvent = EventRow & { end_date: string | null; archived: boolean; start_time: string | null; end_time: string | null; category: string; venues: { name: string } | null };
-const FILTERS: [Filter, string][] = [["all", "All"], ["live", "Today"], ["upcoming", "Upcoming"], ["finished", "Finished"], ["archived", "Archived"]];
+type ListedEvent = EventRow & {
+  end_date: string | null;
+  archived: boolean;
+  start_time: string | null;
+  end_time: string | null;
+  category: string;
+  venues: { name: string } | null;
+};
+const FILTERS: [Filter, string][] = [
+  ["all", "All"],
+  ["live", "Today"],
+  ["upcoming", "Upcoming"],
+  ["finished", "Finished"],
+  ["archived", "Archived"],
+];
 
 export default function EventList() {
   const [q, setQ] = useState("");
@@ -31,7 +44,10 @@ export default function EventList() {
 
   const load = useCallback(async () => {
     const [ev, att] = await Promise.all([
-      db.from("events").select("id,name,date,archived,end_date,start_time,end_time,category,venues(name)").order("date", { ascending: false }),
+      db
+        .from("events")
+        .select("id,name,date,archived,end_date,start_time,end_time,category,venues(name)")
+        .order("date", { ascending: false }),
       db.from("attendees").select("event_id,checked_in_at").eq("status", "registered").limit(5000),
     ]);
     setFailed(!!ev.error);
@@ -45,26 +61,53 @@ export default function EventList() {
     setCounts(next);
     setEvents((ev.data ?? []) as unknown as ListedEvent[]);
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
   useLive(["events", "attendees"], load);
 
-  const shown = useMemo(() => (events ?? [])
-    .filter(e => filter === "archived" ? e.archived : !e.archived && (filter === "all" || eventStatus(e.date, undefined, e.end_date) === filter))
-    .filter(e => e.name.toLowerCase().includes(q.trim().toLowerCase()))
-    .sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "oldest" ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)),
-  [events, filter, q, sort]);
+  const shown = useMemo(
+    () =>
+      (events ?? [])
+        .filter((e) =>
+          filter === "archived"
+            ? e.archived
+            : !e.archived && (filter === "all" || eventStatus(e.date, undefined, e.end_date) === filter),
+        )
+        .filter((e) => e.name.toLowerCase().includes(q.trim().toLowerCase()))
+        .sort((a, b) =>
+          sort === "name"
+            ? a.name.localeCompare(b.name)
+            : sort === "oldest"
+              ? a.date.localeCompare(b.date)
+              : b.date.localeCompare(a.date),
+        ),
+    [events, filter, q, sort],
+  );
 
-  const active = (events ?? []).filter(e => !e.archived);
-  const countOf = (status: EventStatus) => active.filter(e => eventStatus(e.date, undefined, e.end_date) === status).length;
-  const chart = shown.slice(0, 8).map(e => ({ label: e.name, value: counts[e.id]?.present ?? 0 }));
+  const active = (events ?? []).filter((e) => !e.archived);
+  const countOf = (status: EventStatus) =>
+    active.filter((e) => eventStatus(e.date, undefined, e.end_date) === status).length;
+  const chart = shown.slice(0, 8).map((e) => ({ label: e.name, value: counts[e.id]?.present ?? 0 }));
 
   return (
     <>
       <PageHead title="Events">
-        <button className="btn" onClick={() => setCreating(true)}><Icon name="plus" size={18} />New event</button>
+        <button className="btn" onClick={() => setCreating(true)}>
+          <Icon name="plus" size={18} />
+          New event
+        </button>
       </PageHead>
 
-      {creating && <NewEventModal onClose={() => setCreating(false)} onCreated={() => { setCreating(false); load(); }} />}
+      {creating && (
+        <NewEventModal
+          onClose={() => setCreating(false)}
+          onCreated={() => {
+            setCreating(false);
+            load();
+          }}
+        />
+      )}
 
       <div className="ap-stats">
         <Stat value={active.length} label="Events" accent="var(--cyan)" />
@@ -81,8 +124,15 @@ export default function EventList() {
       )}
 
       <div className="ap-toolbar">
-        <input type="search" aria-label="Search events" placeholder="Search events" value={q} maxLength={RULES.search.max} onChange={e => setQ(clean(e.target.value, RULES.search))} />
-        <select aria-label="Sort events" value={sort} onChange={e => setSort(e.target.value)}>
+        <input
+          type="search"
+          aria-label="Search events"
+          placeholder="Search events"
+          value={q}
+          maxLength={RULES.search.max}
+          onChange={(e) => setQ(clean(e.target.value, RULES.search))}
+        />
+        <select aria-label="Sort events" value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="latest">Latest date first</option>
           <option value="oldest">Oldest date first</option>
           <option value="name">Name A to Z</option>
@@ -90,24 +140,48 @@ export default function EventList() {
       </div>
 
       <div className="ap-filters">
-        {FILTERS.map(([key, label]) => <button key={key} className={`ap-tab ${filter === key ? "on" : ""}`} onClick={() => setFilter(key)}>{label}</button>)}
+        {FILTERS.map(([key, label]) => (
+          <button key={key} className={`ap-tab ${filter === key ? "on" : ""}`} onClick={() => setFilter(key)}>
+            {label}
+          </button>
+        ))}
       </div>
 
-      {failed && <p className="err" role="alert">Could not load events. If you just updated, run the 004 database script.</p>}
-      {events === null ? <ListSkeleton rows={3} /> : !shown.length ? (
-        <p className="ap-empty">{events.length ? "No events in this view." : "No events yet. Press New event to create your first one."}</p>
+      {failed && (
+        <p className="err" role="alert">
+          Could not load events. If you just updated, run the 004 database script.
+        </p>
+      )}
+      {events === null ? (
+        <ListSkeleton rows={3} />
+      ) : !shown.length ? (
+        <p className="ap-empty">
+          {events.length ? "No events in this view." : "No events yet. Press New event to create your first one."}
+        </p>
       ) : (
         <div className="ap-events">
-          {shown.map(e => {
+          {shown.map((e) => {
             const c = counts[e.id] ?? { total: 0, present: 0 };
             const { day, month } = dayParts(e.date);
             return (
               <Link key={e.id} href={`/dashboard/events/${e.id}`} className="ap-event">
-                <div className="ap-date"><b>{day}</b><span>{month}</span></div>
-                <div><h3>{e.name}</h3><StatusChip status={eventStatus(e.date, undefined, e.end_date)} /> <small className="ap-muted">{[e.category, timeRange(e.start_time, e.end_time), e.venues?.name].filter(Boolean).join(" · ")}</small></div>
+                <div className="ap-date">
+                  <b>{day}</b>
+                  <span>{month}</span>
+                </div>
+                <div>
+                  <h3>{e.name}</h3>
+                  <StatusChip status={eventStatus(e.date, undefined, e.end_date)} />{" "}
+                  <small className="ap-muted">
+                    {[e.category, timeRange(e.start_time, e.end_time), e.venues?.name].filter(Boolean).join(" · ")}
+                  </small>
+                </div>
                 <div className="ap-count">
-                  <b>{c.present}</b><span className="ap-muted"> / {c.total}</span>
-                  <div className="ap-meter"><i style={{ width: `${c.total ? (c.present / c.total) * 100 : 0}%` }} /></div>
+                  <b>{c.present}</b>
+                  <span className="ap-muted"> / {c.total}</span>
+                  <div className="ap-meter">
+                    <i style={{ width: `${c.total ? (c.present / c.total) * 100 : 0}%` }} />
+                  </div>
                 </div>
               </Link>
             );

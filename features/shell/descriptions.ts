@@ -5,6 +5,9 @@ const PAGES: Record<string, string> = {
   "/dashboard/calendar": "Every event and blocked day in one place.",
   "/dashboard/reports": "Compare attendance across past events and sections.",
   "/dashboard/clearance": "Each person's attendance, fines and payments for the semester.",
+  "/dashboard/insights": "Trends, forecasts and who needs a follow-up, worked out from your records.",
+  "/dashboard/assistant": "Ask questions about events and attendance in your own words.",
+  "/member/assistant": "Ask about events, your attendance, places and announcements.",
   "/dashboard/requests": "Review the event ideas sent in by members, then approve or decline them.",
   "/dashboard/excuses": "Read and answer letters from members who cannot attend.",
   "/dashboard/members": "Students with an account, their attendance and the member list.",
@@ -31,4 +34,5 @@ const PAGES: Record<string, string> = {
 };
 
 export const describe = (path: string) =>
-  PAGES[path] ?? (path.startsWith("/dashboard/events/") ? "Scan people in, manage attendees and see how this event went." : "");
+  PAGES[path] ??
+  (path.startsWith("/dashboard/events/") ? "Scan people in, manage attendees and see how this event went." : "");

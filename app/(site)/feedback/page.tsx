@@ -19,7 +19,9 @@ export default function FeedbackPage() {
               <li>An officer reads it.</li>
               <li>Approved messages join the wall on the home page.</li>
             </ol>
-            <p><Link href="/#feedback">See what others say</Link></p>
+            <p>
+              <Link href="/#feedback">See what others say</Link>
+            </p>
           </div>
           <FeedbackForm />
         </div>

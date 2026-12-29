@@ -6,5 +6,9 @@ import AppShell from "@/features/shell/AppShell";
 export const metadata = { title: "My GatePass" };
 
 export default function MemberLayout({ children }: { children: React.ReactNode }) {
-  return <AppGate area="member"><AppShell area="member">{children}</AppShell></AppGate>;
+  return (
+    <AppGate area="member">
+      <AppShell area="member">{children}</AppShell>
+    </AppGate>
+  );
 }

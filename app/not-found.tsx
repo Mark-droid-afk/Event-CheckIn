@@ -5,7 +5,9 @@ export default function NotFound() {
     <main style={{ minHeight: "70vh", display: "grid", placeContent: "center", textAlign: "center", gap: 12 }}>
       <h1>Page not found</h1>
       <p>That link does not lead anywhere.</p>
-      <Link href="/" className="btn dark">Go home</Link>
+      <Link href="/" className="btn dark">
+        Go home
+      </Link>
     </main>
   );
 }

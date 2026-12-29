@@ -6,5 +6,9 @@ export const eventStatus = (date: string, today = todayISO(), end?: string | nul
   date > today ? "upcoming" : (end ?? date) >= today ? "live" : "finished";
 
 const parse = (date: string) => new Date(`${date}T00:00:00`);
-export const formatLongDate = (date: string) => parse(date).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-export const dayParts = (date: string) => ({ day: parse(date).getDate(), month: parse(date).toLocaleDateString(undefined, { month: "short" }) });
+export const formatLongDate = (date: string) =>
+  parse(date).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+export const dayParts = (date: string) => ({
+  day: parse(date).getDate(),
+  month: parse(date).toLocaleDateString(undefined, { month: "short" }),
+});

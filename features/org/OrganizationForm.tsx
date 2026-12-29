@@ -19,23 +19,38 @@ export default function OrganizationForm() {
   const confirm = useConfirm();
   const [org, setOrg] = useState<Org>(DEFAULT_ORG);
   const [msg, setMsg] = useState("");
-  useEffect(() => { fetchOrg().then(setOrg); }, []);
+  useEffect(() => {
+    fetchOrg().then(setOrg);
+  }, []);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (org.name.trim().length < 2) return setMsg("Give your organization a name.");
-    if (!(await confirm({ title: "Save organization?", message: "New exports will use these details.", action: "Save" }))) return;
+    if (
+      !(await confirm({ title: "Save organization?", message: "New exports will use these details.", action: "Save" }))
+    )
+      return;
     setMsg((await saveOrg(org)) ? "Saved." : "Could not save. Run the 005 database script, and use an admin account.");
   };
 
   return (
     <form onSubmit={save} noValidate>
       {INPUTS.map(([key, label, max, placeholder]) => (
-        <label className="ap-extra" key={key}>{label}
-          <input value={org[key]} maxLength={max} placeholder={placeholder} onChange={e => setOrg({ ...org, [key]: clean(e.target.value, { ...RULES.text, max }) })} />
+        <label className="ap-extra" key={key}>
+          {label}
+          <input
+            value={org[key]}
+            maxLength={max}
+            placeholder={placeholder}
+            onChange={(e) => setOrg({ ...org, [key]: clean(e.target.value, { ...RULES.text, max }) })}
+          />
         </label>
       ))}
-      {msg && <p className="ap-ok" role="status">{msg}</p>}
+      {msg && (
+        <p className="ap-ok" role="status">
+          {msg}
+        </p>
+      )}
       <button className="btn dark">Save organization</button>
     </form>
   );

@@ -27,16 +27,21 @@ export default function Navbar() {
   // finds the active tab and moves the sliding highlight under it
   const measure = useCallback(() => {
     const a = box.current?.querySelector<HTMLElement>("a.active");
-    setPill(prev => a ? { x: a.offsetLeft, w: a.offsetWidth, show: true } : prev ? { ...prev, show: false } : null);
+    setPill((prev) => (a ? { x: a.offsetLeft, w: a.offsetWidth, show: true } : prev ? { ...prev, show: false } : null));
   }, []);
-  useLayoutEffect(() => { measure(); }, [measure, path, session]);
+  useLayoutEffect(() => {
+    measure();
+  }, [measure, path, session]);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     const t = requestAnimationFrame(() => setReady(true));
-    return () => { ro.disconnect(); cancelAnimationFrame(t); };
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(t);
+    };
   }, [measure]);
 
   if (["/login", "/signup", "/forgot-password", "/reset-password"].includes(path)) return null;
@@ -49,19 +54,40 @@ export default function Navbar() {
   return (
     <header className="topbar">
       <Brand />
-      <button className="menu" aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}</button>
+      <button className="menu" aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
+        {open ? "Close" : "Menu"}
+      </button>
       <nav id="main-nav" className={open ? "open" : ""} onClick={() => setOpen(false)}>
         <div className="nav-links" ref={box}>
-          {pill && <span className="nav-pill" aria-hidden="true" style={{ transform: `translateX(${pill.x}px)`, width: pill.w, opacity: pill.show ? 1 : 0, transition: ready ? undefined : "none" }} />}
+          {pill && (
+            <span
+              className="nav-pill"
+              aria-hidden="true"
+              style={{
+                transform: `translateX(${pill.x}px)`,
+                width: pill.w,
+                opacity: pill.show ? 1 : 0,
+                transition: ready ? undefined : "none",
+              }}
+            />
+          )}
           {links.map(([href, label]) => (
-            <Link key={href} href={href} className={path === href ? "active" : ""}>{label}</Link>
+            <Link key={href} href={href} className={path === href ? "active" : ""}>
+              {label}
+            </Link>
           ))}
         </div>
         <div className="nav-end">
           <Search signedIn={!!session} />
-          {session
-            ? <button className="btn" onClick={signOut}>Sign out</button>
-            : <Link href="/login" className="btn">Sign in</Link>}
+          {session ? (
+            <button className="btn" onClick={signOut}>
+              Sign out
+            </button>
+          ) : (
+            <Link href="/login" className="btn">
+              Sign in
+            </Link>
+          )}
         </div>
       </nav>
     </header>

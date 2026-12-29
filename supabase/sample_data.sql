@@ -20,9 +20,12 @@ insert into venues (id, name, location, capacity) values
   ('a2000000-0000-0000-0000-000000000005', 'Function Hall', 'Admin Building, ground floor', 200)
 on conflict (name) do nothing;
 
--- n: days from today (negative = already held)
-create temporary table s_events (n int, k int, name text, category text, venue int, starts time, ends time, cap int, organizer text, about text, fine numeric) on commit drop;
-insert into s_events values
+-- events. n: days from today (negative = already held)
+insert into events (id, name, date, category, venue_id, start_time, end_time, capacity, organizer, description, fine, open_to_members)
+  select ('a1000000-0000-0000-0000-' || lpad(x.k::text, 12, '0'))::uuid, x.name, current_date + x.n, x.category,
+         (select id from venues where name = (array['University Gymnasium','Audio Visual Room','Open Grounds','Computer Laboratory 1','Function Hall'])[x.venue]),
+         x.starts::time, x.ends::time, x.cap, x.organizer, x.about, x.fine, x.n >= 0
+  from (values
   (-60, 1, 'General Assembly',            'Assembly', 1, '08:00', '11:00', 300, 'Student Council',     'Opening of the semester, officers and plans.', 50),
   (-45, 2, 'Freshmen Orientation',        'Assembly', 5, '09:00', '12:00', 200, 'Student Affairs',     'Campus rules, services and organizations.', 50),
   (-31, 3, 'Web Development Workshop',    'Workshop', 4, '13:00', '16:00',  45, 'IT Society',          'Build and publish a first website.', 0),
@@ -32,25 +35,26 @@ insert into s_events values
   (  6, 7, 'Cybersecurity Talk',          'Seminar',  2, '10:00', '12:00', 100, 'IT Society',          'Keeping your accounts and devices safe.', 0),
   ( 12, 8, 'Community Clean Up Drive',    'Outreach', 3, '06:30', '10:30', 150, 'Outreach Committee',  'Bring gloves and a water bottle.', 30),
   ( 19, 9, 'Programming Contest',         'Workshop', 4, '09:00', '15:00',   8, 'IT Society',          'Individual contest, limited seats.', 0),
-  ( 27,10, 'Cultural Night',              'Cultural', 1, '17:00', '21:00', 600, 'Arts Committee',      'Performances from every department.', 0);
+  ( 27,10, 'Cultural Night',              'Cultural', 1, '17:00', '21:00', 600, 'Arts Committee',      'Performances from every department.', 0)
+  ) x(n, k, name, category, venue, starts, ends, cap, organizer, about, fine)
+  order by x.n;
 
-insert into events (id, name, date, category, venue_id, start_time, end_time, capacity, organizer, description, fine, open_to_members)
-  select ('a1000000-0000-0000-0000-' || lpad(k::text, 12, '0'))::uuid, name, current_date + n, category,
-         (select id from venues where name = (array['University Gymnasium','Audio Visual Room','Open Grounds','Computer Laboratory 1','Function Hall'])[venue]),
-         starts, ends, cap, organizer, about, fine, n >= 0
-  from s_events order by n;
-
-create temporary table s_people (i int, name text, section text) on commit drop;
-insert into s_people values
+-- student list
+insert into roster (email, full_name, section)
+  select lower(replace(x.name, ' ', '.')) || '@students.example.edu', x.name, x.section
+  from (values
  (1,'Andrea Santos','BSIT 1A'),(2,'Benjie Reyes','BSIT 1A'),(3,'Carla Mendoza','BSIT 1A'),(4,'Daniel Cruz','BSIT 1A'),(5,'Erika Villanueva','BSIT 1A'),(6,'Francis Bautista','BSIT 1A'),
  (7,'Gabriela Ramos','BSIT 2B'),(8,'Harold Aquino','BSIT 2B'),(9,'Isabel Fernandez','BSIT 2B'),(10,'Joshua Garcia','BSIT 2B'),(11,'Kristine Navarro','BSIT 2B'),(12,'Lorenzo Castillo','BSIT 2B'),
  (13,'Maricel Domingo','BSCS 3A'),(14,'Nathaniel Flores','BSCS 3A'),(15,'Olivia Pascual','BSCS 3A'),(16,'Paolo Mercado','BSCS 3A'),(17,'Queenie Salazar','BSCS 3A'),(18,'Rafael Torres','BSCS 3A'),
- (19,'Samantha Rivera','BSBA 2A'),(20,'Tristan Lopez','BSBA 2A'),(21,'Ursula Gonzales','BSBA 2A'),(22,'Vincent Dizon','BSBA 2A'),(23,'Wilma Soriano','BSBA 2A'),(24,'Xavier Manalo','BSBA 2A');
+ (19,'Samantha Rivera','BSBA 2A'),(20,'Tristan Lopez','BSBA 2A'),(21,'Ursula Gonzales','BSBA 2A'),(22,'Vincent Dizon','BSBA 2A'),(23,'Wilma Soriano','BSBA 2A'),(24,'Xavier Manalo','BSBA 2A')
+  ) x(i, name, section);
 
 -- who registered: everyone for big events, about half for small ones
 insert into attendees (event_id, name, section)
-  select ('a1000000-0000-0000-0000-' || lpad(e.k::text, 12, '0'))::uuid, p.name, p.section
-  from s_events e join s_people p on (p.i * 7 + e.k * 3) % 10 < case when e.k in (3, 7, 9) then 5 else 8 end
+  select e.id, p.full_name, p.section
+  from (select id, right(id::text, 2)::int as k from events where id::text like 'a1000000-%') e
+  join (select full_name, section, row_number() over (order by full_name) as i from roster where email like '%@students.example.edu') p
+    on (p.i * 7 + e.k * 3) % 10 < case when e.k in (3, 7, 9) then 5 else 8 end
   order by e.k, p.i;
 
 -- who came to the events already held, and to today's
@@ -94,9 +98,6 @@ insert into payments (id, person, section, amount, note) values
   ('a6000000-0000-0000-0000-000000000001', 'Benjie Reyes', 'BSIT 1A', 50, 'Receipt 0012'),
   ('a6000000-0000-0000-0000-000000000002', 'Harold Aquino', 'BSIT 2B', 30, 'Receipt 0013');
 
-insert into roster (email, full_name, section)
-  select lower(replace(name, ' ', '.')) || '@students.example.edu', name, section from s_people;
-
 update org_settings set name = 'KATAGA Student Organization', description = 'Events and attendance records',
   address = 'Main Campus, Student Center', contact = 'kataga@students.example.edu'
   where name = 'GatePass';
@@ -125,3 +126,8 @@ begin
 end $$;
 
 commit;
+
+-- what is in the system now
+select (select count(*) from events) as events, (select count(*) from venues) as venues,
+       (select count(*) from roster) as students, (select count(*) from attendees) as registrations,
+       (select count(*) from checkins) as check_ins;

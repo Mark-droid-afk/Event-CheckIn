@@ -17,10 +17,16 @@ export function useOverview() {
   const load = useCallback(async () => {
     try {
       const [events, people, feedback, officers] = await Promise.all([
-        fetchAll<OverviewEvent>((from, to) => db.from("events").select("id,name,date,archived,category").order("id").range(from, to)),
-        fetchAll<OverviewPerson>((from, to) => db.from("attendees").select("id,name,section,event_id,checked_in_at,status").order("id").range(from, to)),
+        fetchAll<OverviewEvent>((from, to) =>
+          db.from("events").select("id,name,date,archived,category").order("id").range(from, to),
+        ),
+        fetchAll<OverviewPerson>((from, to) =>
+          db.from("attendees").select("id,name,section,event_id,checked_in_at,status").order("id").range(from, to),
+        ),
         db.from("feedback").select("id", { count: "exact", head: true }).eq("approved", false),
-        admin ? db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending") : Promise.resolve(null),
+        admin
+          ? db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
+          : Promise.resolve(null),
       ]);
       setRaw({ events, people, feedback: feedback.count ?? 0, officers: officers?.count ?? 0 });
       setError(false);
@@ -29,7 +35,9 @@ export function useOverview() {
     }
   }, [admin]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
   useLive(["events", "attendees", "feedback", "profiles"], load);
 
   return { raw, error };

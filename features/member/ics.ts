@@ -9,9 +9,20 @@ export function addToCalendar(e: MemberEvent) {
   const when = e.start_time
     ? [`DTSTART:${stamp(e.start_time)}`, `DTEND:${stamp(e.end_time ?? e.start_time)}`]
     : [`DTSTART;VALUE=DATE:${day(e.date)}`];
-  const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GatePass//EN", "BEGIN:VEVENT", `UID:${e.id}@gatepass`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, "")}`, ...when,
-    `SUMMARY:${esc(e.name)}`, `LOCATION:${esc(e.venue_name ?? "")}`, `DESCRIPTION:${esc(e.description)}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const text = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//GatePass//EN",
+    "BEGIN:VEVENT",
+    `UID:${e.id}@gatepass`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, "")}`,
+    ...when,
+    `SUMMARY:${esc(e.name)}`,
+    `LOCATION:${esc(e.venue_name ?? "")}`,
+    `DESCRIPTION:${esc(e.description)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([text], { type: "text/calendar" }));
   link.download = `${e.name.replace(/[^\p{L}\p{N} .-]/gu, "")}.ics`;

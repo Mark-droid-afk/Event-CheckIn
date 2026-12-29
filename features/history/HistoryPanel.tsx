@@ -10,7 +10,10 @@ export default function HistoryPanel({ name, section }: { name: string; section:
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    db.from("attendees").select("checked_in_at,status,events(name,date)").eq("name", name).eq("section", section)
+    db.from("attendees")
+      .select("checked_in_at,status,events(name,date)")
+      .eq("name", name)
+      .eq("section", section)
       .then(({ data, error }) => {
         if (error) return setFailed(true);
         const found = data as unknown as Visit[];
@@ -24,8 +27,12 @@ export default function HistoryPanel({ name, section }: { name: string; section:
     <ul className="ap-list ap-preview">
       {visits.map((v, i) => (
         <li key={i}>
-          <div>{v.events.name} <small className="ap-muted">{v.events.date}</small></div>
-          <span className={`ap-chip ${v.checked_in_at ? "on" : ""}`}>{v.checked_in_at ? "Attended" : v.status === "waitlisted" ? "Waitlist" : "Not attended"}</span>
+          <div>
+            {v.events.name} <small className="ap-muted">{v.events.date}</small>
+          </div>
+          <span className={`ap-chip ${v.checked_in_at ? "on" : ""}`}>
+            {v.checked_in_at ? "Attended" : v.status === "waitlisted" ? "Waitlist" : "Not attended"}
+          </span>
         </li>
       ))}
     </ul>

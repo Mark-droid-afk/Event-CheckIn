@@ -1,11 +1,16 @@
 import type { Org } from "@/features/org/data";
 import type { Report } from "./types";
 
-export const generatedOn = () => new Date().toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
-export const fileName = (r: Report, ext: string) => `${r.title.replace(/[^\p{L}\p{N} .-]/gu, "").trim() || "report"}.${ext}`;
+const generatedOn = () => new Date().toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
+export const fileName = (r: Report, ext: string) =>
+  `${r.title.replace(/[^\p{L}\p{N} .-]/gu, "").trim() || "report"}.${ext}`;
 export const orgLine = (org: Org) => [org.address, org.contact].filter(Boolean).join("  |  ");
 export const allMeta = (r: Report): [string, string][] =>
-  [...(r.meta ?? []), ["Total records", r.rows.length] as [string, number], ["Generated", generatedOn()] as [string, string]].map(([k, v]) => [k, String(v)]);
+  [
+    ...(r.meta ?? []),
+    ["Total records", r.rows.length] as [string, number],
+    ["Generated", generatedOn()] as [string, string],
+  ].map(([k, v]) => [k, String(v)]);
 
 export function save(blob: Blob, name: string) {
   const link = document.createElement("a");

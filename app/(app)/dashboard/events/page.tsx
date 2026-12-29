@@ -1,2 +1,4 @@
 import EventList from "@/features/events/EventList";
-export default function Page() { return <EventList />; }
+export default function Page() {
+  return <EventList />;
+}

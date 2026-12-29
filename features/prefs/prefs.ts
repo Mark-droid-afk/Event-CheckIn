@@ -1,10 +1,17 @@
 export type Theme = "system" | "light" | "dark";
 export type Density = "comfortable" | "compact";
 export type Prefs = {
-  theme: Theme; palette: string; accent: string; hot: string; cool: string;
-  density: Density; motion: boolean; sound: boolean; vibrate: boolean;
+  theme: Theme;
+  palette: string;
+  accent: string;
+  hot: string;
+  cool: string;
+  density: Density;
+  motion: boolean;
+  sound: boolean;
+  vibrate: boolean;
 };
-export type Palette = { id: string; name: string; accent: string; hot: string; cool: string };
+type Palette = { id: string; name: string; accent: string; hot: string; cool: string };
 
 export const PALETTES: Palette[] = [
   { id: "gatepass", name: "GatePass", accent: "#c8f169", hot: "#ff6b6b", cool: "#22d3ee" },
@@ -14,17 +21,25 @@ export const PALETTES: Palette[] = [
   { id: "grape", name: "Grape", accent: "#d8b4fe", hot: "#e11d48", cool: "#67e8f9" },
 ];
 
-export const DEFAULT_PREFS: Prefs = {
-  theme: "system", palette: "gatepass", accent: "#c8f169", hot: "#ff6b6b", cool: "#22d3ee",
-  density: "comfortable", motion: true, sound: true, vibrate: true,
+const DEFAULT_PREFS: Prefs = {
+  theme: "system",
+  palette: "gatepass",
+  accent: "#c8f169",
+  hot: "#ff6b6b",
+  cool: "#22d3ee",
+  density: "comfortable",
+  motion: true,
+  sound: true,
+  vibrate: true,
 };
 
 const KEY = "gp-prefs";
 
-export const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
-export function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 /** Accent and cool colors sit under dark text, so they must be light enough to read. */
@@ -47,8 +62,14 @@ function sanitize(raw: Partial<Prefs>): Prefs {
   };
 }
 export function loadPrefs(): Prefs {
-  try { return sanitize(JSON.parse(localStorage.getItem(KEY) ?? "{}")); } catch { return DEFAULT_PREFS; }
+  try {
+    return sanitize(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
+  } catch {
+    return DEFAULT_PREFS;
+  }
 }
 export function savePrefs(p: Prefs) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {}
+  try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+  } catch {}
 }

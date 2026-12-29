@@ -19,27 +19,42 @@ export default function Wipe() {
   const busy = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
-  const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(setTimeout(fn, ms));
+  };
+  const clear = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
 
   const finish = () => {
     clear();
     setPhase("reveal");
-    later(() => { setPhase("idle"); busy.current = false; }, 750);
+    later(() => {
+      setPhase("idle");
+      busy.current = false;
+    }, 750);
   };
 
   const go = (href: string, d: Dir, before?: () => Promise<unknown>) => {
     if (busy.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return void Promise.resolve(before?.()).finally(() => router.push(href));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return void Promise.resolve(before?.()).finally(() => router.push(href));
     busy.current = true;
     clear();
     setDir(d);
     setPhase("cover");
-    later(() => { Promise.resolve(before?.()).finally(() => router.push(href)); }, 600); // both color layers have covered the screen
-    later(() => { if (busy.current) finish(); }, 3500);
+    later(() => {
+      Promise.resolve(before?.()).finally(() => router.push(href));
+    }, 600); // both color layers have covered the screen
+    later(() => {
+      if (busy.current) finish();
+    }, 3500);
   };
 
-  useEffect(() => { if (busy.current) finish(); }, [path]);
+  useEffect(() => {
+    if (busy.current) finish();
+  }, [path]);
 
   useEffect(() => {
     const onGo = (e: Event) => {
@@ -57,9 +72,11 @@ export default function Wipe() {
       const a = (e.target as Element).closest?.("a");
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
       const url = new URL(a.href, window.location.href);
-      const from = window.location.pathname, to = url.pathname;
+      const from = window.location.pathname,
+        to = url.pathname;
       if (url.origin !== window.location.origin || from === to) return;
-      const toAuth = AUTH.includes(to), s = side(from, to);
+      const toAuth = AUTH.includes(to),
+        s = side(from, to);
       if (!s && toAuth === AUTH.includes(from)) return;
       const d: Dir = s ?? (toAuth ? "up" : "down");
       e.preventDefault();
@@ -78,7 +95,9 @@ export default function Wipe() {
   return (
     <div className={`wipe ${dir} ${phase === "idle" ? "" : `on ${phase}`}`} aria-hidden="true">
       <i className="a" />
-      <i className="b"><Image src="/logo.png" alt="" width={120} height={120} /></i>
+      <i className="b">
+        <Image src="/logo.png" alt="" width={120} height={120} />
+      </i>
     </div>
   );
 }

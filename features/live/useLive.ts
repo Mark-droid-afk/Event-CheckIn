@@ -21,7 +21,9 @@ export function useLive(tables: string[], reload: () => void, everyMs = 30_000) 
     for (const table of key.split(",")) channel.on("postgres_changes", { event: "*", schema: "public", table }, soon);
     channel.subscribe();
 
-    const timer = setInterval(() => { if (!document.hidden) latest.current(); }, everyMs);
+    const timer = setInterval(() => {
+      if (!document.hidden) latest.current();
+    }, everyMs);
     window.addEventListener("focus", soon);
     return () => {
       clearTimeout(wait);

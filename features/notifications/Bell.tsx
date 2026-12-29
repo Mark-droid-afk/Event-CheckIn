@@ -10,9 +10,21 @@ type Note = { id: string; title: string; body: string; link: string; read: boole
 
 export default function Bell() {
   const me = useCurrentProfile();
-  const { data, reload } = useQuery(() => unwrap<Note[]>(db.from("notifications").select("id,title,body,link,read,created_at").eq("user_id", me.id).order("created_at", { ascending: false }).limit(30)), ["notifications"], "bell");
+  const { data, reload } = useQuery(
+    () =>
+      unwrap<Note[]>(
+        db
+          .from("notifications")
+          .select("id,title,body,link,read,created_at")
+          .eq("user_id", me.id)
+          .order("created_at", { ascending: false })
+          .limit(30),
+      ),
+    ["notifications"],
+    "bell",
+  );
   const [open, setOpen] = useState(false);
-  const unread = (data ?? []).filter(n => !n.read).length;
+  const unread = (data ?? []).filter((n) => !n.read).length;
 
   const markRead = async () => {
     if (!unread) return;
@@ -23,22 +35,40 @@ export default function Bell() {
     await db.from("notifications").delete().eq("user_id", me.id);
     reload();
   };
-  const toggle = () => { if (open) markRead(); setOpen(!open); };
+  const toggle = () => {
+    if (open) markRead();
+    setOpen(!open);
+  };
 
   return (
-    <div className="ap-bell" onBlur={e => { if (open && !e.currentTarget.contains(e.relatedTarget)) toggle(); }}>
+    <div
+      className="ap-bell"
+      onBlur={(e) => {
+        if (open && !e.currentTarget.contains(e.relatedTarget)) toggle();
+      }}
+    >
       <button className="ap-tool" onClick={toggle} aria-label={`Notifications, ${unread} new`} aria-expanded={open}>
         <Icon name="bell" size={20} />
         {unread > 0 && <em>{unread}</em>}
       </button>
       {open && (
         <div className="ap-bell-panel" tabIndex={-1}>
-          {!data?.length ? <p className="ap-muted">No notifications yet.</p> : data.map(n => (
-            <Link key={n.id} href={n.link || "#"} className={n.read ? "" : "new"} onClick={toggle}>
-              <b>{n.title}</b><small>{n.body}</small><small>{new Date(n.created_at).toLocaleString()}</small>
-            </Link>
-          ))}
-          {!!data?.length && <button className="sm btn-line" onClick={clear}>Clear all</button>}
+          {!data?.length ? (
+            <p className="ap-muted">No notifications yet.</p>
+          ) : (
+            data.map((n) => (
+              <Link key={n.id} href={n.link || "#"} className={n.read ? "" : "new"} onClick={toggle}>
+                <b>{n.title}</b>
+                <small>{n.body}</small>
+                <small>{new Date(n.created_at).toLocaleString()}</small>
+              </Link>
+            ))
+          )}
+          {!!data?.length && (
+            <button className="sm btn-line" onClick={clear}>
+              Clear all
+            </button>
+          )}
         </div>
       )}
     </div>

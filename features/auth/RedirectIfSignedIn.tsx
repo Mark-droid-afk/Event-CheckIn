@@ -8,8 +8,10 @@ export default function RedirectIfSignedIn({ except = [] }: { except?: string[] 
   const session = useSession();
   const path = usePathname();
   const router = useRouter();
-  const skip = except.some(p => path === p || path.startsWith(`${p}/`));
+  const skip = except.some((p) => path === p || path.startsWith(`${p}/`));
 
-  useEffect(() => { if (session && !skip) router.replace("/dashboard"); }, [session, skip, router]);
+  useEffect(() => {
+    if (session && !skip) router.replace("/dashboard");
+  }, [session, skip, router]);
   return null;
 }

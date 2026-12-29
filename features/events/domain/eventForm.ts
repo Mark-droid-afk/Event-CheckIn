@@ -3,17 +3,41 @@ import { RULES, check, checkDate } from "@/lib/validation";
 export const CATEGORIES = ["Assembly", "Seminar", "Workshop", "Sports", "Cultural", "Meeting", "Outreach", "Other"];
 
 export type EventForm = {
-  name: string; date: string; endDate: string; start: string; end: string; venueId: string; capacity: string;
-  category: string; organizer: string; description: string; open: boolean;
+  name: string;
+  date: string;
+  endDate: string;
+  start: string;
+  end: string;
+  venueId: string;
+  capacity: string;
+  category: string;
+  organizer: string;
+  description: string;
+  open: boolean;
 };
-export const emptyForm = (date = ""): EventForm => ({ name: "", date, endDate: "", start: "", end: "", venueId: "", capacity: "", category: "", organizer: "", description: "", open: true });
+export const emptyForm = (date = ""): EventForm => ({
+  name: "",
+  date,
+  endDate: "",
+  start: "",
+  end: "",
+  venueId: "",
+  capacity: "",
+  category: "",
+  organizer: "",
+  description: "",
+  open: true,
+});
 
 export function checkEventForm(f: EventForm) {
   const errs = {
     name: check(f.name, RULES.eventName),
     date: checkDate(f.date),
     end: f.start && f.end && f.end <= f.start ? "Must be after the start time." : "",
-    endDate: f.endDate && (checkDate(f.endDate) || f.endDate < f.date || f.endDate > addDays(f.date, 13)) ? "Pick a day from the start date up to 14 days." : "",
+    endDate:
+      f.endDate && (checkDate(f.endDate) || f.endDate < f.date || f.endDate > addDays(f.date, 13))
+        ? "Pick a day from the start date up to 14 days."
+        : "",
     capacity: check(f.capacity, RULES.number),
     organizer: f.organizer ? check(f.organizer, RULES.eventName) : "",
     description: check(f.description, RULES.text),
@@ -47,13 +71,23 @@ export function repeatForm(f: EventForm, repeat: Repeat, times: number): EventFo
 
 /** The form as database columns. */
 export const toRow = (f: EventForm) => ({
-  name: f.name.trim(), date: f.date, end_date: (f.endDate && f.endDate > f.date ? f.endDate : null) as string | null, start_time: f.start || null, end_time: f.end || null,
-  venue_id: f.venueId || null, capacity: f.capacity ? Number(f.capacity) : null,
-  category: f.category, organizer: f.organizer.trim(), description: f.description.trim(), open_to_members: f.open,
+  name: f.name.trim(),
+  date: f.date,
+  end_date: (f.endDate && f.endDate > f.date ? f.endDate : null) as string | null,
+  start_time: f.start || null,
+  end_time: f.end || null,
+  venue_id: f.venueId || null,
+  capacity: f.capacity ? Number(f.capacity) : null,
+  category: f.category,
+  organizer: f.organizer.trim(),
+  description: f.description.trim(),
+  open_to_members: f.open,
 });
 
 /** Turns the database's booking rules into words. */
 export const bookingError = (message: string, fallback: string) =>
-  message.includes("VENUE_TAKEN") ? "That place is already booked on this date. Pick another place or day."
-  : message.includes("VENUE_BLOCKED") ? "That place is blocked on this date."
-  : fallback;
+  message.includes("VENUE_TAKEN")
+    ? "That place is already booked on this date. Pick another place or day."
+    : message.includes("VENUE_BLOCKED")
+      ? "That place is blocked on this date."
+      : fallback;
