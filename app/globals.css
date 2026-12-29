@@ -1840,17 +1840,17 @@ body {
   opacity: 1;
 }
 .block:has(.use) .card-wrap:nth-child(1) .use {
-  --photo: url(/images/assemblies.jfif);
+  --photo: url(/images/Assemblies.jfif);
 }
 .block:has(.use) .card-wrap:nth-child(2) .use {
-  --photo: url(/images/seminars.jfif);
+  --photo: url(/images/Seminars.jfif);
 }
 .block:has(.use) .card-wrap:nth-child(3) .use {
-  --photo: url(/images/activities.jfif);
+  --photo: url(/images/Activities.jfif);
 }
 
 .block:has(.use) .card-wrap:nth-child(4) .use {
-  --photo: url(/images/workshops.jfif);
+  --photo: url(/images/Workshops.jfif);
 }
 
 /* Navbar */
@@ -1945,13 +1945,13 @@ body {
   transform: scale(1.04);
 }
 .card-wrap:nth-child(1) .role {
-  --photo: url(/images/officers.jpg);
+  --photo: url(/images/Officers.jpg);
 }
 .card-wrap:nth-child(2) .role {
-  --photo: url(/images/students.jpg);
+  --photo: url(/images/Students.jpg);
 }
 .card-wrap:nth-child(3) .role {
-  --photo: url(/images/admins.jfif);
+  --photo: url(/images/Admins.jfif);
 }
 
 /* V18: stop sideways scrolling */
