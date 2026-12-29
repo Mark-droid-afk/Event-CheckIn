@@ -76,14 +76,12 @@ export default function Equipment() {
       ? "Choose the item."
       : check(loan.borrower, RULES.name) || (Number(loan.quantity) >= 1 ? "" : "Enter how many.");
     if (problem) return setMsg(problem);
-    const r = await db
-      .from("loans")
-      .insert({
-        equipment_id: loan.item,
-        borrower: loan.borrower.trim(),
-        quantity: Math.floor(Number(loan.quantity)),
-        due: loan.due || null,
-      });
+    const r = await db.from("loans").insert({
+      equipment_id: loan.item,
+      borrower: loan.borrower.trim(),
+      quantity: Math.floor(Number(loan.quantity)),
+      due: loan.due || null,
+    });
     setMsg(
       r.error ? (r.error.message.includes("NOT_ENOUGH") ? "Not that many are available." : "Could not record it.") : "",
     );

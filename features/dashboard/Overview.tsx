@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
 import PageHead from "@/features/shell/PageHead";
+import { fetchAnnouncements } from "@/features/announcements/data";
+import AnnouncementList from "@/features/announcements/AnnouncementList";
+import { TabBar, TabView, useOverviewTab } from "./OverviewTabs";
 import { longToday } from "@/features/shell/today";
 import { OverviewSkeleton } from "@/features/shell/Skeleton";
 import StatusChip from "@/features/events/StatusChip";
@@ -24,6 +27,8 @@ import { shortDate } from "@/lib/format";
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 export default function Overview() {
+  const tab = useOverviewTab();
+  const news = useQuery(fetchAnnouncements, ["announcements"], "news");
   const { raw, error } = useOverview();
   const [filters, setFilters] = useState(NO_FILTERS);
   const profile = useCurrentProfile();
@@ -37,6 +42,15 @@ export default function Overview() {
     "waiting",
   ).data;
   const needsName = !profile.full_name && !profile.nickname;
+
+  if (tab !== "overview")
+    return (
+      <>
+        <PageHead title={`Hello, ${displayName(profile)}`} eyebrow={longToday()} />
+        <TabBar tab={tab} />
+        <TabView tab={tab} />
+      </>
+    );
 
   if (error && !raw)
     return (
@@ -117,6 +131,7 @@ export default function Overview() {
         </Link>
       </PageHead>
 
+      <TabBar tab={tab} />
       {needsName && <NameBanner />}
       <MyTasks />
 
@@ -222,6 +237,16 @@ export default function Overview() {
           </section>
         </div>
       )}
+
+      <section className="ap-panel">
+        <div className="ap-panel-head">
+          <h2>Announcements</h2>
+          <Link href="/dashboard/announcements" className="ap-linkbtn">
+            See more
+          </Link>
+        </div>
+        <AnnouncementList items={(news.data ?? []).slice(0, 3)} />
+      </section>
     </>
   );
 }

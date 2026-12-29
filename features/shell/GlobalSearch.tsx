@@ -6,7 +6,7 @@ import { db, type EventRow } from "@/lib/supabase";
 import { RULES, clean } from "@/lib/validation";
 import Icon from "@/features/ui/Icon";
 import { useCurrentProfile } from "@/features/auth/ProfileContext";
-import { NAV_GROUPS } from "./nav";
+import { NAV_GROUPS, OVERVIEW_TABS, SUB_PAGES } from "./nav";
 
 type Hit = { key: string; title: string; sub: string; href: string };
 type Found = { events: Hit[]; people: Hit[] };
@@ -27,7 +27,14 @@ export default function GlobalSearch() {
 
   const pages = useMemo<Hit[]>(
     () =>
-      NAV_GROUPS.flatMap((g) => g.items)
+      [
+        ...NAV_GROUPS.flatMap((g) => g.items),
+        ...Object.entries(SUB_PAGES)
+          .filter(([parent]) => parent.startsWith("/dashboard"))
+          .flatMap(([, pages]) => pages),
+        ...OVERVIEW_TABS.slice(1).map((t) => ({ href: `/dashboard?tab=${t.key}`, label: t.label, admin: false })),
+        { href: "/dashboard/announcements", label: "Announcements", admin: false },
+      ]
         .filter((i) => (!i.admin || admin) && q && i.label.toLowerCase().includes(q.toLowerCase()))
         .map((i) => ({ key: i.href, title: i.label, sub: "Page", href: i.href })),
     [q, admin],

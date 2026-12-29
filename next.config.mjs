@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // keeps the development-only "N" badge from covering the Sign out button
-  devIndicators: { position: "bottom-right" },
+  // the development-only "N" badge would cover the Sign out and AI buttons
+  devIndicators: false,
 };
 export default nextConfig;

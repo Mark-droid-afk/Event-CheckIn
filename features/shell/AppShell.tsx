@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { usePrefs } from "@/features/prefs/PrefsProvider";
+import ChatWidget from "@/features/ai/ChatWidget";
+import { BadgeProvider } from "./Badges";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import BottomBar from "./BottomBar";
@@ -43,23 +45,26 @@ export default function AppShell({ children, area = "staff" }: { children: React
       style={colors}
     >
       <ConfirmProvider>
-        <Sidebar area={area} collapsed={collapsed} open={open} onClose={() => setOpen(false)} />
-        {open && <button className="ap-scrim" aria-label="Close menu" onClick={() => setOpen(false)} />}
-        <div className="ap-main">
-          <Topbar search={area === "staff"} onMenu={() => setOpen(true)} onCollapse={toggleCollapsed} />
-          <div className="ap-content">{children}</div>
-        </div>
-        <BottomBar area={area} />
-        {idle.left !== null && (
-          <Modal title="Are you still there?" onClose={idle.stay}>
-            <p>For your safety you will be signed out in {idle.left} seconds.</p>
-            <div className="ap-modal-actions">
-              <button type="button" className="btn dark" onClick={idle.stay}>
-                Stay signed in
-              </button>
-            </div>
-          </Modal>
-        )}
+        <BadgeProvider enabled={area === "staff"}>
+          <Sidebar area={area} collapsed={collapsed} open={open} onClose={() => setOpen(false)} />
+          {open && <button className="ap-scrim" aria-label="Close menu" onClick={() => setOpen(false)} />}
+          <div className="ap-main">
+            <Topbar search={area === "staff"} onMenu={() => setOpen(true)} onCollapse={toggleCollapsed} />
+            <div className="ap-content">{children}</div>
+          </div>
+          <BottomBar area={area} />
+          {!path.endsWith("/live") && <ChatWidget area={area} />}
+          {idle.left !== null && (
+            <Modal title="Are you still there?" onClose={idle.stay}>
+              <p>For your safety you will be signed out in {idle.left} seconds.</p>
+              <div className="ap-modal-actions">
+                <button type="button" className="btn dark" onClick={idle.stay}>
+                  Stay signed in
+                </button>
+              </div>
+            </Modal>
+          )}
+        </BadgeProvider>
       </ConfirmProvider>
     </div>
   );

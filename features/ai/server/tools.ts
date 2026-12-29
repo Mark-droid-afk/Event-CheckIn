@@ -17,6 +17,12 @@ const like = (v: unknown) =>
 
 export const STAFF_TOOLS: Tool[] = [
   {
+    name: "organization_now",
+    description:
+      "Upcoming events, how many requests and excuse letters are waiting, equipment not yet returned and the latest announcements.",
+    input_schema: none,
+  },
+  {
     name: "attendance_overview",
     description:
       "Finished events with turnout, recent trend, sections, people who keep missing events, and forecasts for upcoming events.",
@@ -50,6 +56,30 @@ export const MEMBER_TOOLS: Tool[] = [
 
 export function staffRunner(db: SupabaseClient, today: string) {
   return async (name: string, input: Record<string, unknown>) => {
+    if (name === "organization_now") {
+      const waiting = (table: string) =>
+        db.from(table).select("id", { count: "exact", head: true }).eq("status", "pending");
+      const [events, requests, excuses, loans, news] = await Promise.all([
+        db
+          .from("events")
+          .select("name,date,start_time,category")
+          .gte("date", today)
+          .eq("archived", false)
+          .order("date")
+          .limit(8),
+        waiting("event_requests"),
+        waiting("excuses"),
+        db.from("loans").select("borrower,quantity,due,equipment(name)").is("returned_at", null).limit(15),
+        db.from("announcements").select("title,created_at").order("created_at", { ascending: false }).limit(5),
+      ]);
+      return {
+        upcomingEvents: events.data ?? [],
+        waitingEventRequests: requests.count ?? 0,
+        waitingExcuseLetters: excuses.count ?? 0,
+        equipmentOut: loans.data ?? [],
+        announcements: news.data ?? [],
+      };
+    }
     if (name === "attendance_overview") {
       const records = await fetchRecords(db);
       const rates = eventRates(records, today);

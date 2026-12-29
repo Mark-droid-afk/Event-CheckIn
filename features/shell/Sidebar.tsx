@@ -2,56 +2,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { db } from "@/lib/supabase";
-import { useLive } from "@/features/live/useLive";
 import { useConfirm } from "@/features/ui/ConfirmProvider";
 import { signOutWithWipe } from "@/features/auth/signOut";
 import Icon from "@/features/ui/Icon";
 import Brand from "@/features/ui/Brand";
 import { useCurrentProfile } from "@/features/auth/ProfileContext";
 import { avatarColor } from "@/features/auth/avatar";
-import { MEMBER_GROUPS, NAV_GROUPS, isActive, type Area, type BadgeKey } from "./nav";
-
-type Counts = Record<BadgeKey, number>;
-
-/** Small counters next to Feedback and Officers. Pages ask for a refresh with the "gp:badges" event. */
-function useBadges(on: boolean, admin: boolean): Counts {
-  const [counts, setCounts] = useState<Counts>({ feedback: 0, officers: 0, requests: 0, excuses: 0 });
-  const [tick, setTick] = useState(0);
-  useLive(["feedback", "profiles", "event_requests", "excuses"], () => setTick((t) => t + 1));
-  useEffect(() => {
-    const on = () => setTick((t) => t + 1);
-    window.addEventListener("gp:badges", on);
-    return () => window.removeEventListener("gp:badges", on);
-  }, []);
-  useEffect(() => {
-    if (!on) return;
-    let stale = false;
-    (async () => {
-      const waiting = (table: string) =>
-        db.from(table).select("id", { count: "exact", head: true }).eq("status", "pending");
-      const [requests, excuses, feedback, officers] = await Promise.all([
-        waiting("event_requests"),
-        waiting("excuses"),
-        db.from("feedback").select("id", { count: "exact", head: true }).eq("approved", false),
-        admin
-          ? db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
-          : Promise.resolve(null),
-      ]);
-      if (!stale)
-        setCounts({
-          feedback: feedback.count ?? 0,
-          officers: officers?.count ?? 0,
-          requests: requests.count ?? 0,
-          excuses: excuses.count ?? 0,
-        });
-    })();
-    return () => {
-      stale = true;
-    };
-  }, [on, admin, tick]);
-  return counts;
-}
+import { useBadges } from "./Badges";
+import { MEMBER_GROUPS, NAV_GROUPS, isActive, type Area } from "./nav";
 
 type Props = { area: Area; collapsed: boolean; open: boolean; onClose: () => void };
 
@@ -62,7 +20,7 @@ export default function Sidebar({ area, collapsed, open, onClose }: Props) {
   const admin = profile.role === "admin";
   const staff = area === "staff";
   const isStaff = profile.role === "admin" || profile.role === "officer";
-  const badges = useBadges(staff, admin);
+  const badges = useBadges();
 
   const nav = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ y: number; h: number } | null>(null);
@@ -128,7 +86,7 @@ export default function Sidebar({ area, collapsed, open, onClose }: Props) {
             <div className="ap-group" key={group.title}>
               <p className="ap-group-title">{group.title}</p>
               {items.map((item) => {
-                const count = item.badge ? badges[item.badge] : 0;
+                const count = (item.badges ?? []).reduce((sum, key) => sum + badges[key], 0);
                 return (
                   <Link
                     key={item.href}

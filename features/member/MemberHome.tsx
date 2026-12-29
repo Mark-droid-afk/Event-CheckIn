@@ -69,9 +69,6 @@ export default function MemberHome() {
         <Link href="/member/events" className="btn">
           Join an event
         </Link>
-        <Link href="/member/requests" className="btn btn-line">
-          Request an event
-        </Link>
       </PageHead>
 
       <div className="ap-stats">
@@ -166,7 +163,12 @@ export default function MemberHome() {
           )}
         </section>
         <section className="ap-panel ap-span-6">
-          <h2>Latest news</h2>
+          <div className="ap-panel-head">
+            <h2>Announcements</h2>
+            <Link href="/member/announcements" className="ap-linkbtn">
+              See more
+            </Link>
+          </div>
           <AnnouncementList items={(news.data ?? []).slice(0, 3)} />
         </section>
       </div>

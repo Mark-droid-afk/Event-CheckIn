@@ -1,5 +1,5 @@
-import ReportsPage from "@/features/reports/ReportsPage";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ReportsPage />;
+  redirect("/dashboard?tab=reports");
 }

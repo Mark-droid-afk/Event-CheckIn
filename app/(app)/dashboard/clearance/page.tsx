@@ -1,4 +1,5 @@
-import Clearance from "@/features/clearance/Clearance";
+import { redirect } from "next/navigation";
+
 export default function Page() {
-  return <Clearance />;
+  redirect("/dashboard?tab=clearance");
 }

@@ -1,5 +1,5 @@
-import Insights from "@/features/insights/Insights";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <Insights />;
+  redirect("/dashboard?tab=insights");
 }
