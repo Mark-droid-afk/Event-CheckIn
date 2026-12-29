@@ -28,14 +28,14 @@ export default function Wipe() {
     later(() => { setPhase("idle"); busy.current = false; }, 750);
   };
 
-  const go = (href: string, d: Dir) => {
+  const go = (href: string, d: Dir, before?: () => Promise<unknown>) => {
     if (busy.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return router.push(href);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return void Promise.resolve(before?.()).finally(() => router.push(href));
     busy.current = true;
     clear();
     setDir(d);
     setPhase("cover");
-    later(() => router.push(href), 600); // both color layers have covered the screen
+    later(() => { Promise.resolve(before?.()).finally(() => router.push(href)); }, 600); // both color layers have covered the screen
     later(() => { if (busy.current) finish(); }, 3500);
   };
 
@@ -43,13 +43,13 @@ export default function Wipe() {
 
   useEffect(() => {
     const onGo = (e: Event) => {
-      const d = (e as CustomEvent<string | { href: string; dir: Dir }>).detail;
+      const d = (e as CustomEvent<string | { href: string; dir: Dir; before?: () => Promise<unknown> }>).detail;
       const href = typeof d === "string" ? d : d.href;
       const to = new URL(href, window.location.href).pathname;
       const s = side(window.location.pathname, to);
       if (s && to !== window.location.pathname) return go(href, s);
       if (typeof d === "string") return router.push(d);
-      go(d.href, d.dir);
+      go(d.href, d.dir, d.before);
     };
 
     const onClick = (e: MouseEvent) => {

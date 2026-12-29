@@ -4,7 +4,7 @@ import type { EventDetail, Session } from "../domain/event";
 export type EventChanges = Partial<Omit<EventDetail, "id">>;
 
 export async function fetchEvent(id: string): Promise<EventDetail | null> {
-  const { data, error } = await db.from("events").select("id,name,date,capacity,archived,custom_fields").eq("id", id).maybeSingle();
+  const { data, error } = await db.from("events").select("id,name,date,capacity,archived,custom_fields,venue_id,description,category,organizer,start_time,end_time,open_to_members,end_date").eq("id", id).maybeSingle();
   if (error) throw error;
   return data as EventDetail | null;
 }
@@ -12,6 +12,12 @@ export async function fetchEvent(id: string): Promise<EventDetail | null> {
 export async function updateEvent(id: string, changes: EventChanges) {
   const { error } = await db.from("events").update(changes).eq("id", id);
   return !error;
+}
+
+/** Like updateEvent, but hands back the database's reason when it says no. */
+export async function saveEvent(id: string, changes: EventChanges) {
+  const { error } = await db.from("events").update(changes).eq("id", id);
+  return error?.message ?? "";
 }
 
 export async function fetchSessions(eventId: string): Promise<Session[]> {
@@ -32,5 +38,10 @@ export async function updateSession(id: string, changes: Partial<Omit<Session, "
 
 export async function removeSession(id: string) {
   const { error } = await db.from("event_sessions").delete().eq("id", id);
+  return !error;
+}
+
+export async function removeEvent(id: string) {
+  const { error } = await db.from("events").delete().eq("id", id);
   return !error;
 }

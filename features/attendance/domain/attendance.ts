@@ -6,7 +6,7 @@ export type CheckIn = { attendee_id: string; time_in: string; time_out: string |
 export type AttendeeRow = Attendee & { time_out: string | null; late: boolean };
 
 export type ScanMode = "in" | "out";
-export type ScanResult = "in" | "out" | "already_in" | "already_out" | "not_in" | "waitlisted" | "unknown" | "error";
+export type ScanResult = "in" | "out" | "already_in" | "already_out" | "not_in" | "waitlisted" | "unknown" | "error" | "not_registered" | "queued";
 export type Tone = "ok" | "warn" | "bad";
 
 /** Late means after the cutoff minute, in the device's local time. */
@@ -39,6 +39,8 @@ const MESSAGES: Record<ScanResult, [Tone, string]> = {
   waitlisted: ["bad", "On the waitlist"],
   unknown: ["bad", "Not a ticket for this event"],
   error: ["bad", "Could not save. Check the connection"],
+  not_registered: ["bad", "Not registered for this event"],
+  queued: ["warn", "Saved offline. It will sync later"],
 };
 
 export function describeScan(result: ScanResult, person: string | null) {

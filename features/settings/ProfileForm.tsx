@@ -5,8 +5,10 @@ import { RULES, check } from "@/lib/validation";
 import { useCurrentProfile, useReloadProfile } from "@/features/auth/ProfileContext";
 import { AVATAR_COLORS } from "@/features/auth/avatar";
 import Field from "@/features/ui/Field";
+import { useConfirm } from "@/features/ui/ConfirmProvider";
 
 export default function ProfileForm() {
+  const confirm = useConfirm();
   const me = useCurrentProfile();
   const reload = useReloadProfile();
   const [name, setName] = useState(me.full_name);
@@ -27,8 +29,9 @@ export default function ProfileForm() {
     };
     setErrs(next);
     if (next.name || next.nick || next.org) return;
+    if (!(await confirm({ title: "Save profile?", message: "Update your name, organization and avatar.", action: "Save" }))) return;
     setBusy(true);
-    const { error } = await db.rpc("update_my_profile", { p_full_name: name.trim(), p_nickname: nick.trim(), p_organization: org.trim(), p_avatar_color: color });
+    const { error } = await db.rpc(me.role === "member" ? "gp_update_profile" : "update_my_profile", { p_full_name: name.trim(), p_nickname: nick.trim(), p_organization: org.trim(), p_avatar_color: color });
     setBusy(false);
     if (error) return setErrs({ form: "Could not save. Make sure the latest database script was run." });
     reload();

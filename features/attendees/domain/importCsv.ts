@@ -17,7 +17,7 @@ export function toAttendee(row: Record<string, string | undefined>, fields: Cust
       if (!match) return null;
       extra[f.label] = match;
     } else {
-      if (value.length > 60) return null;
+      if (check(value, RULES.extra)) return null;
       extra[f.label] = value;
     }
   }

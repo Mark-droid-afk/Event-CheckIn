@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { db } from "@/lib/supabase";
 import { useSession } from "./useSession";
 
-export type Role = "pending" | "officer" | "admin";
+export type Role = "pending" | "member" | "officer" | "admin";
 export type Profile = {
   id: string; email: string; full_name: string; nickname: string; organization: string; avatar_color: string; role: Role;
 };

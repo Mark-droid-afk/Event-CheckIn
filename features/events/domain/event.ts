@@ -1,7 +1,11 @@
 import type { EventRow } from "@/lib/supabase";
 
 export type CustomField = { label: string; options: string[] };
-export type EventDetail = EventRow & { capacity: number | null; archived: boolean; custom_fields: CustomField[] };
+export type EventDetail = EventRow & {
+  capacity: number | null; archived: boolean; custom_fields: CustomField[];
+  venue_id: string | null; description: string; category: string; organizer: string;
+  start_time: string | null; end_time: string | null; open_to_members: boolean; end_date?: string | null;
+};
 export type Session = { id: string; name: string; late_after: string | null };
 
 const RESERVED = ["name", "section"];

@@ -1,4 +1,10 @@
 const paths: Record<string, string> = {
+  pin: "M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4z",
+  bell: "M6 9a6 6 0 1112 0c0 6 2 7 2 7H4s2-1 2-7zM10 20h4",
+  note: "M6 3h9l4 4v14H6zM9 12h6M9 16h4",
+  send: "M21 3L3 10l7 3 3 7z",
+  home: "M4 11l8-7 8 7M6 10v10h12V10",
+  award: "M12 14a5 5 0 100-10 5 5 0 000 10zM9 13l-2 8 5-3 5 3-2-8",
   scan: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16",
   ticket: "M3 8a2 2 0 002-2h14a2 2 0 002 2v3a2 2 0 000 4v3a2 2 0 00-2 2H5a2 2 0 00-2-2v-3a2 2 0 000-4z",
   chart: "M4 20V10M10 20V4M16 20v-8M22 20H2",

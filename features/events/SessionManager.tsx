@@ -2,28 +2,39 @@
 import { useState } from "react";
 import { RULES, check } from "@/lib/validation";
 import Field from "@/features/ui/Field";
+import { useConfirm } from "@/features/ui/ConfirmProvider";
 import type { Session } from "./domain/event";
 import { addSession, removeSession, updateSession } from "./data/eventRepository";
 
 type Props = { eventId: string; sessions: Session[]; onChanged: () => void };
 
 export default function SessionManager({ eventId, sessions, onChanged }: Props) {
+  const confirm = useConfirm();
   const [name, setName] = useState("");
   const [late, setLate] = useState("");
-  const [sure, setSure] = useState("");
   const [err, setErr] = useState("");
 
   const run = async (action: Promise<boolean>) => {
     setErr((await action) ? "" : "Could not save that session.");
-    setSure("");
     onChanged();
   };
-  const add = (e: React.FormEvent) => {
+  const add = async (e: React.FormEvent) => {
     e.preventDefault();
     const problem = check(name, RULES.eventName);
     if (problem) return setErr(problem);
+    if (!(await confirm({ title: "Add session?", message: `Add "${name.trim()}" to this event.`, action: "Add" }))) return;
     run(addSession(eventId, name.trim(), late || null));
     setName(""); setLate("");
+  };
+  const remove = async (s: Session) => {
+    if (await confirm({ title: "Remove session?", message: `"${s.name}" and its check-ins will be deleted.`, action: "Remove", danger: true })) run(removeSession(s.id));
+  };
+  const setCutoff = async (s: Session, value: string, input: HTMLInputElement) => {
+    const current = s.late_after?.slice(0, 5) ?? "";
+    if (value === current) return;
+    if (await confirm({ title: "Change late time?", message: value ? `Arrivals after ${value} count as late in "${s.name}".` : `Stop marking late arrivals in "${s.name}".`, action: "Change" })) {
+      run(updateSession(s.id, { late_after: value || null }));
+    } else input.value = current;
   };
 
   return (
@@ -35,13 +46,9 @@ export default function SessionManager({ eventId, sessions, onChanged }: Props) 
           <b>{s.name}</b>
           <label>Late after
             <input type="time" key={s.late_after} defaultValue={s.late_after?.slice(0, 5) ?? ""}
-              onBlur={e => {
-                if (e.target.value !== (s.late_after?.slice(0, 5) ?? "")) run(updateSession(s.id, { late_after: e.target.value || null }));
-              }} />
+              onBlur={e => setCutoff(s, e.target.value, e.target)} />
           </label>
-          {sessions.length > 1 && (sure === s.id
-            ? <button className="sm danger" onClick={() => run(removeSession(s.id))}>Delete with check-ins</button>
-            : <button className="sm btn-line" onClick={() => setSure(s.id)}>Remove</button>)}
+          {sessions.length > 1 && <button className="sm btn-line" onClick={() => remove(s)}>Remove</button>}
         </div>
       ))}
       <form className="ap-newsession" onSubmit={add} noValidate>

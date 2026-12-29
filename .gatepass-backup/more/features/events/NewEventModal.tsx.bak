@@ -1,0 +1,42 @@
+"use client";
+import { useState } from "react";
+import { db } from "@/lib/supabase";
+import Modal from "@/features/ui/Modal";
+import { useConfirm } from "@/features/ui/ConfirmProvider";
+import EventFields from "./EventFields";
+import { bookingError, checkEventForm, emptyForm, toRow } from "./domain/eventForm";
+
+type Props = { date?: string; onClose: () => void; onCreated: () => void };
+
+export default function NewEventModal({ date, onClose, onCreated }: Props) {
+  const confirm = useConfirm();
+  const [form, setForm] = useState(() => emptyForm(date));
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const result = checkEventForm(form);
+    setErrs(result.errs);
+    if (!result.ok) return;
+    if (!(await confirm({ title: "Create event?", message: `Create "${form.name.trim()}" on ${form.date}.`, action: "Create" }))) return;
+    setBusy(true);
+    const r = await db.from("events").insert(toRow(form));
+    setBusy(false);
+    if (r.error) return setErrs({ form: bookingError(r.error.message, "Could not create the event.") });
+    onCreated();
+  };
+
+  return (
+    <Modal title="New event" onClose={onClose} wide>
+      <form onSubmit={submit} noValidate>
+        <EventFields form={form} errors={errs} onChange={patch => setForm(f => ({ ...f, ...patch }))} />
+        {errs.form && <p className="err" role="alert">{errs.form}</p>}
+        <div className="ap-modal-actions">
+          <button type="button" className="btn btn-line" onClick={onClose}>Cancel</button>
+          <button className="btn dark" disabled={busy}>{busy ? "Creating…" : "Create event"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

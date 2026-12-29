@@ -4,6 +4,7 @@ import { usePrefs } from "@/features/prefs/PrefsProvider";
 import { scanTicket } from "@/features/attendance/data/attendanceRepository";
 import { describeScan, type ScanMode, type Tone } from "@/features/attendance/domain/attendance";
 import { cue } from "./cue";
+import { ACTIVE_EVENT } from "@/features/shell/idle";
 import ManualEntry from "./ManualEntry";
 import { useScanShortcuts } from "./useScanShortcuts";
 
@@ -30,6 +31,7 @@ export default function Scanner({ eventId, sessionId, people, onDone }: Props) {
     setResult(message);
     cue(message.tone, now.prefs);
     now.onDone();
+    window.dispatchEvent(new Event(ACTIVE_EVENT));
   };
   const submitRef = useRef(submit);
   submitRef.current = submit;

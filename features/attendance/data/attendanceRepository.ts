@@ -1,6 +1,7 @@
 import { db, type Attendee } from "@/lib/supabase";
 import { fetchAll } from "@/lib/fetchAll";
 import type { CheckIn, ScanMode, ScanResult } from "../domain/attendance";
+import { isOffline, readQueue, writeQueue, type QueuedScan } from "@/features/checkin/offlineQueue";
 
 export const fetchAttendees = (eventId: string) =>
   fetchAll<Attendee>((from, to) => db.from("attendees").select().eq("event_id", eventId).order("name").order("id").range(from, to));
@@ -9,19 +10,39 @@ export const fetchCheckIns = (sessionId: string) =>
   fetchAll<CheckIn>((from, to) =>
     db.from("checkins").select("attendee_id,time_in,time_out").eq("session_id", sessionId).order("attendee_id").range(from, to));
 
-/** Calls `onChange` as soon as another device changes attendance. Returns a function that stops listening. */
-export function watchAttendance(eventId: string, onChange: () => void) {
-  const channel = db.channel(`event-${eventId}-${crypto.randomUUID()}`)
-    .on("postgres_changes", { event: "*", schema: "public", table: "attendees", filter: `event_id=eq.${eventId}` }, onChange)
-    .on("postgres_changes", { event: "*", schema: "public", table: "checkins" }, onChange)
-    .subscribe();
-  return () => { db.removeChannel(channel); };
+type ScanRow = { result: ScanResult; person: string | null };
+
+async function callScan(q: QueuedScan, at: string | null) {
+  const args = { p_event: q.eventId, p_session: q.sessionId, p_code: q.code, p_mode: q.mode };
+  const { data, error } = await db.rpc("scan_ticket", at ? { ...args, p_at: at } : args);
+  return { row: (data as ScanRow[] | null)?.[0], error };
 }
 
-export async function scanTicket(eventId: string, sessionId: string, code: string, mode: ScanMode) {
-  const { data, error } = await db.rpc("scan_ticket", { p_event: eventId, p_session: sessionId, p_code: code, p_mode: mode });
-  const row = (data as { result: ScanResult; person: string | null }[] | null)?.[0];
-  return error || !row ? { result: "error" as ScanResult, person: null } : row;
+/** Without internet the scan is kept on this device and sent later with its real time. */
+export async function scanTicket(eventId: string, sessionId: string, code: string, mode: ScanMode): Promise<ScanRow> {
+  const scan = { eventId, sessionId, code, mode, at: new Date().toISOString() };
+  const { row, error } = await callScan(scan, null);
+  if (error && isOffline(error.message)) {
+    writeQueue([...readQueue(), scan]);
+    return { result: "queued", person: null };
+  }
+  return error || !row ? { result: "error", person: null } : row;
+}
+
+let syncing = false;
+export async function syncQueue() {
+  if (syncing) return;
+  syncing = true;
+  try {
+    if (!(await db.auth.getSession()).data.session) return;
+    for (let next = readQueue()[0]; next; next = readQueue()[0]) {
+      const { error } = await callScan(next, next.at);
+      if (error) break; // still offline or not allowed yet: keep it and try again later
+      writeQueue(readQueue().slice(1));
+    }
+  } finally {
+    syncing = false;
+  }
 }
 
 export async function undoCheckIn(sessionId: string, attendeeId: string) {

@@ -3,8 +3,10 @@ import { useState } from "react";
 import { db } from "@/lib/supabase";
 import { checkPassword } from "@/lib/validation";
 import Field from "@/features/ui/Field";
+import { useConfirm } from "@/features/ui/ConfirmProvider";
 
 export default function PasswordForm() {
+  const confirm = useConfirm();
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -17,6 +19,7 @@ export default function PasswordForm() {
     const next = { pw: checkPassword(pw), pw2: pw === pw2 ? "" : "Passwords do not match." };
     setErrs(next);
     if (next.pw || next.pw2) return;
+    if (!(await confirm({ title: "Change password?", message: "Use the new password the next time you log in.", action: "Change" }))) return;
     setBusy(true);
     const { error } = await db.auth.updateUser({ password: pw });
     setBusy(false);

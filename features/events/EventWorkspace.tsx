@@ -8,22 +8,45 @@ import Scanner from "@/features/checkin/Scanner";
 import AddAttendees from "@/features/attendees/AddAttendees";
 import AttendeeTable from "@/features/attendees/AttendeeTable";
 import ReportView from "@/features/reports/ReportView";
-import { exportCsv } from "@/features/reports/exportCsv";
+import ExportButton from "@/features/export/ExportButton";
+import { attendeeReport } from "@/features/export/attendeeReport";
 import { summarize } from "@/features/reports/stats";
 import { Ring } from "@/features/dashboard/charts";
 import { useEventData } from "@/features/attendance/useEventData";
 import StatusChip from "./StatusChip";
+import { timeRange } from "@/lib/format";
+import { useRouter } from "next/navigation";
+import { db } from "@/lib/supabase";
+import { unwrap, useQuery } from "@/features/live/useQuery";
+import NewEventModal from "./NewEventModal";
+import { emptyForm } from "./domain/eventForm";
+import Tasks from "@/features/eventextras/Tasks";
+import PhotosRatings from "@/features/eventextras/PhotosRatings";
+import EventTools from "@/features/eventextras/EventTools";
 import EventSettings from "./EventSettings";
 import SessionManager from "./SessionManager";
 import DangerZone from "./DangerZone";
 import { eventStatus, formatLongDate } from "./status";
 
-const TABS = [["scan", "Scan", "scan"], ["attendees", "Attendees", "users"], ["report", "Report", "chart"], ["settings", "Settings", "sliders"]] as const;
+const TABS = [["scan", "Scan", "scan"], ["attendees", "Attendees", "users"], ["report", "Report", "chart"], ["tasks", "Tasks", "check"], ["photos", "Photos & ratings", "globe"], ["tools", "Tools", "grid"], ["settings", "Settings", "sliders"]] as const;
 type Tab = (typeof TABS)[number][0];
+const ABOUT: Record<Tab, string> = {
+  scan: "Scan a ticket or add people at the door.",
+  attendees: "Everyone registered for this event.",
+  report: "Arrivals, sections and the summary of this event.",
+  tasks: "Give officers their jobs and tick them off.",
+  photos: "Add event photos and read the ratings.",
+  tools: "Poster check-in, fines, member list and email reminders.",
+  settings: "Change the details, sessions or archive this event.",
+};
 
 export default function EventWorkspace({ id }: { id: string }) {
+  const router = useRouter();
   const { event, sessions, session, selectSession, rows, error, reload } = useEventData(id);
   const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && window.location.hash === "#attendees" ? "attendees" : "scan"));
+
+  const [copying, setCopying] = useState(false);
+  const excused = new Set((useQuery(() => unwrap<{ member_id: string }[]>(db.from("excuses").select("member_id").eq("event_id", id).eq("status", "approved")), ["excuses"]).data ?? []).map(x => x.member_id));
 
   if (event === undefined) return error ? <p className="ap-empty">{error}</p> : <ListSkeleton rows={2} />;
   if (event === null) return <p className="ap-empty">That event was not found. <Link href="/dashboard/events">Back to events</Link></p>;
@@ -37,16 +60,21 @@ export default function EventWorkspace({ id }: { id: string }) {
   return (
     <>
       <Link href="/dashboard/events" className="ap-back"><Icon name="chevron" size={16} /> All events</Link>
-      <PageHead title={event.name} note={formatLongDate(event.date)}>
-        <StatusChip status={eventStatus(event.date)} />
+      <PageHead title={event.name} eyebrow={formatLongDate(event.date)}>
+        <StatusChip status={eventStatus(event.date, undefined, event.end_date)} />
+        <button className="btn btn-line sm" onClick={() => setCopying(true)}>Duplicate</button>
         <Link href={`/dashboard/events/${id}/live`} className="btn btn-line sm">Live screen</Link>
         <Link href={`/dashboard/events/${id}/print`} className="btn btn-line sm">Print QR / badges</Link>
-        <button className="btn btn-line sm" onClick={() => exportCsv(rows, event.custom_fields, `${event.name} - ${session.name}`)} disabled={!rows.length}>
-          <Icon name="csv" size={16} /> Export CSV
-        </button>
+        <ExportButton disabled={!rows.length} report={() => attendeeReport(rows, event.custom_fields, `${event.name} - ${session.name}`, excused)} />
       </PageHead>
 
       {error && <p className="err" role="alert">{error}</p>}
+      {(event.category || event.description || event.start_time || event.organizer) && (
+        <section className="ap-panel">
+          <p><b>{[event.category, timeRange(event.start_time, event.end_time), event.organizer && `by ${event.organizer}`].filter(Boolean).join(" · ")}</b></p>
+          {event.description && <p className="ap-muted">{event.description}</p>}
+        </section>
+      )}
       {sessions.length > 1 && (
         <div className="ap-filters" aria-label="Session">
           {sessions.map(s => <button key={s.id} className={`ap-tab ${s.id === session.id ? "on" : ""}`} onClick={() => selectSession(s.id)}>{s.name}</button>)}
@@ -71,6 +99,8 @@ export default function EventWorkspace({ id }: { id: string }) {
         ))}
       </div>
 
+      <p className="ap-desc ap-tab-desc">{ABOUT[tab]}</p>
+
       {tab === "scan" && (event.archived ? <p className="ap-empty">This event is archived. Restore it in Settings to scan.</p> : (
         <div className="ap-split">
           <Scanner eventId={id} sessionId={session.id} people={rows} onDone={reload} />
@@ -78,7 +108,11 @@ export default function EventWorkspace({ id }: { id: string }) {
         </div>
       ))}
       {tab === "attendees" && <AttendeeTable list={rows} eventId={id} sessionId={session.id} fields={event.custom_fields} onChanged={reload} />}
-      {tab === "report" && <ReportView list={registered} />}
+      {tab === "report" && <ReportView list={registered} excused={excused} />}
+      {tab === "tasks" && <Tasks eventId={id} />}
+      {tab === "photos" && <PhotosRatings eventId={id} />}
+      {tab === "tools" && <EventTools eventId={id} eventName={event.name} onFilled={reload} />}
+      {copying && <NewEventModal initial={{ ...emptyForm(), name: event.name, start: event.start_time?.slice(0, 5) ?? "", end: event.end_time?.slice(0, 5) ?? "", venueId: event.venue_id ?? "", capacity: event.capacity?.toString() ?? "", category: event.category ?? "", organizer: event.organizer ?? "", description: event.description ?? "", open: event.open_to_members }} onClose={() => setCopying(false)} onCreated={() => router.push("/dashboard/events")} />}
       {tab === "settings" && (
         <div className="ap-columns">
           <EventSettings event={event} onChanged={reload} />

@@ -1,0 +1,33 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { db } from "@/lib/supabase";
+import { fetchAll } from "@/lib/fetchAll";
+import { useCurrentProfile } from "@/features/auth/ProfileContext";
+import { useLive } from "@/features/live/useLive";
+import { buildOverview, type Overview, type OverviewEvent, type OverviewPerson } from "./domain";
+
+export function useOverview() {
+  const admin = useCurrentProfile().role === "admin";
+  const [data, setData] = useState<Overview | null>(null);
+  const [error, setError] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [events, people, feedback, officers] = await Promise.all([
+        fetchAll<OverviewEvent>((from, to) => db.from("events").select("id,name,date,archived").order("id").range(from, to)),
+        fetchAll<OverviewPerson>((from, to) => db.from("attendees").select("id,name,section,event_id,checked_in_at,status").order("id").range(from, to)),
+        db.from("feedback").select("id", { count: "exact", head: true }).eq("approved", false),
+        admin ? db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending") : Promise.resolve(null),
+      ]);
+      setData(buildOverview(events, people, feedback.count ?? 0, officers?.count ?? 0));
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }, [admin]);
+
+  useEffect(() => { load(); }, [load]);
+  useLive(["events", "attendees", "feedback", "profiles"], load);
+
+  return { data, error };
+}

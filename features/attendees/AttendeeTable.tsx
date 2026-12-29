@@ -5,10 +5,12 @@ import { RULES } from "@/lib/validation";
 import Field from "@/features/ui/Field";
 import Icon from "@/features/ui/Icon";
 import { promoteAttendee, removeAttendees, resetTicket, scanTicket, undoCheckIn } from "@/features/attendance/data/attendanceRepository";
-import { exportCsv } from "@/features/reports/exportCsv";
+import ExportButton from "@/features/export/ExportButton";
+import { attendeeReport } from "@/features/export/attendeeReport";
 import type { CustomField } from "@/features/events/domain/event";
 import HistoryPanel from "@/features/history/HistoryPanel";
 import BulkBar from "./BulkBar";
+import { useConfirm } from "@/features/ui/ConfirmProvider";
 import { shareTicket } from "./shareTicket";
 import { describeScan, type AttendeeRow, type ScanMode } from "@/features/attendance/domain/attendance";
 
@@ -34,6 +36,7 @@ function statusText(a: AttendeeRow) {
 type Props = { list: AttendeeRow[]; eventId: string; sessionId: string; fields: CustomField[]; onChanged: () => void };
 
 export default function AttendeeTable({ list, eventId, sessionId, fields, onChanged }: Props) {
+  const confirm = useConfirm();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [busy, setBusy] = useState("");
@@ -56,8 +59,13 @@ export default function AttendeeTable({ list, eventId, sessionId, fields, onChan
     const r = await scanTicket(eventId, sessionId, a.token, mode);
     return describeScan(r.result, r.person).text;
   });
-  const undo = (a: AttendeeRow) => run(a.id, async () => ((await undoCheckIn(sessionId, a.id)) ? "Check-in removed." : "Could not undo."));
-  const promote = (a: AttendeeRow) => run(a.id, () => promoteAttendee(a.id));
+  const undo = async (a: AttendeeRow) => {
+    if (!(await confirm({ title: "Undo check-in?", message: `${a.name} will be marked as not yet arrived.`, action: "Undo", danger: true }))) return;
+    run(a.id, async () => ((await undoCheckIn(sessionId, a.id)) ? "Check-in removed." : "Could not undo."));
+  };
+  const promote = async (a: AttendeeRow) => {
+    if (await confirm({ title: "Give a slot?", message: `Move ${a.name} off the waitlist.`, action: "Give slot" })) run(a.id, () => promoteAttendee(a.id));
+  };
 
   const chosen = list.filter(a => picked.has(a.id));
   const pick = (id: string) => {
@@ -76,8 +84,8 @@ export default function AttendeeTable({ list, eventId, sessionId, fields, onChan
     setPicked(new Set());
     return ok ? `Removed ${chosen.length}.` : "Could not remove everyone.";
   });
-  const reset = (a: AttendeeRow) => {
-    if (!window.confirm(`Give ${a.name} a new ticket? The old QR code will stop working.`)) return;
+  const reset = async (a: AttendeeRow) => {
+    if (!(await confirm({ title: "New ticket code?", message: `${a.name}'s old QR code will stop working.`, action: "Create new code", danger: true }))) return;
     run(a.id, async () => ((await resetTicket(a.id)) ? "New ticket created. Share the new link." : "Could not reset the ticket."));
   };
   const share = async (a: AttendeeRow) => setMsg(await shareTicket(a.name, a.token));
@@ -93,7 +101,7 @@ export default function AttendeeTable({ list, eventId, sessionId, fields, onChan
       <p role="status">{msg}</p>
       <BulkBar count={chosen.length} total={rows.length} busy={busy === "bulk"}
         onSelectAll={() => setPicked(new Set(rows.map(a => a.id)))} onClear={() => setPicked(new Set())}
-        onCheckIn={bulkCheckIn} onRemove={bulkRemove} onExport={() => exportCsv(chosen, fields, "selected attendees")} />
+        onCheckIn={bulkCheckIn} onRemove={bulkRemove} exporter={<ExportButton label="Export selected" report={() => attendeeReport(chosen, fields, "Selected attendees")} />} />
       {!rows.length ? <p className="ap-empty">{list.length ? "Nobody matches." : "No attendees yet. Import a CSV on the Scan tab."}</p> : rows.map(a => (
         <div key={a.id}>
         <div className="ap-att">

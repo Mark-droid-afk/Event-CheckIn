@@ -4,7 +4,7 @@ import Stat from "@/features/dashboard/Stat";
 import PostEventSummary from "./PostEventSummary";
 import { arrivalsByHalfHour, presentBySection, summarize } from "./stats";
 
-export default function ReportView({ list }: { list: AttendeeRow[] }) {
+export default function ReportView({ list, excused }: { list: AttendeeRow[]; excused: Set<string> }) {
   const { total, present, absent, walkIns } = summarize(list);
   const arrivals = arrivalsByHalfHour(list);
   const sections = presentBySection(list);
@@ -14,7 +14,7 @@ export default function ReportView({ list }: { list: AttendeeRow[] }) {
 
   return (
     <>
-      <PostEventSummary list={list} />
+      <PostEventSummary list={list} excused={excused} />
       <div className="ap-stats">
         <Stat value={present} label="Present" />
         <Stat value={absent} label="Not yet" accent="var(--cyan)" />

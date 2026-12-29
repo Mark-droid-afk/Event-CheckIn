@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import Papa from "papaparse";
-import { RULES, check } from "@/lib/validation";
+import { RULES, check, clean } from "@/lib/validation";
+import { useConfirm } from "@/features/ui/ConfirmProvider";
 import Field from "@/features/ui/Field";
 import type { CustomField } from "@/features/events/domain/event";
 import { addAttendees, scanTicket, type NewAttendee } from "@/features/attendance/data/attendanceRepository";
@@ -11,6 +12,7 @@ import ImportPreviewPanel from "./ImportPreviewPanel";
 type Props = { eventId: string; sessionId: string; fields: CustomField[]; existing: { name: string; section: string }[]; onDone: () => void };
 
 export default function AddAttendees({ eventId, sessionId, fields, existing, onDone }: Props) {
+  const confirm = useConfirm();
   const [name, setName] = useState("");
   const [extra, setExtra] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
@@ -28,6 +30,7 @@ export default function AddAttendees({ eventId, sessionId, fields, existing, onD
     const problem = check(name, RULES.name);
     setErr(problem);
     if (problem) return;
+    if (!(await confirm({ title: "Add walk-in?", message: `Add ${name.trim()} and check them in.`, action: "Add" }))) return;
     const added = await save([{ name: name.trim(), section: "Walk-in", extra }]);
     if (!added) return;
     setName(""); setExtra({});
@@ -77,7 +80,7 @@ export default function AddAttendees({ eventId, sessionId, fields, existing, onD
               {f.options.map(o => <option key={o}>{o}</option>)}
             </select>
           ) : (
-            <input value={extra[f.label] ?? ""} maxLength={60} onChange={e => setExtra({ ...extra, [f.label]: e.target.value })} />
+            <input value={extra[f.label] ?? ""} maxLength={RULES.extra.max} onChange={e => setExtra({ ...extra, [f.label]: clean(e.target.value, RULES.extra) })} />
           )}
         </label>
       ))}
